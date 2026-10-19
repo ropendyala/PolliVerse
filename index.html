@@ -32,8 +32,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;fl
 .brand span{color:var(--bloom)}
 .tag{font-size:.85rem;color:var(--muted)}
 .pts{background:var(--gold);color:var(--gold-ink);border-radius:999px;padding:6px 14px;font-weight:700;font-variant-numeric:tabular-nums}
-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--soft);padding:4px;border-radius:12px}
-nav button{border:0;background:transparent;padding:9px 4px;border-radius:9px;font-weight:700;font-size:.875rem}
+nav{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:var(--soft);padding:4px;border-radius:12px}
+nav button{border:0;background:transparent;padding:9px 2px;border-radius:9px;font-weight:700;font-size:.8rem}
 nav button[aria-selected="true"]{background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.15)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px}
 .steps{display:flex;gap:6px;flex-wrap:wrap}
@@ -97,6 +97,7 @@ footer{font-size:.8rem;color:var(--muted);text-align:center}
     <button role="tab" data-tab="garden" aria-selected="false">My Garden</button>
     <button role="tab" data-tab="board" aria-selected="false">Leaders</button>
     <button role="tab" data-tab="map" aria-selected="false">Corridor</button>
+    <button role="tab" data-tab="talk" aria-selected="false">Comments</button>
   </nav>
   <main id="view"></main>
   <footer id="foot"></footer>
@@ -161,8 +162,8 @@ jpImg.src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQ
 
 /* ---------- State ---------- */
 const blank=()=>({v:1,name:"Neighbor "+Math.floor(100+Math.random()*900),zip:"",sun:"",poll:[],plants:[],step:1,planDone:false,
-  pts:0,ledger:[],checkedIn:false,pin:null,sightings:[],photoCount:0,showPin:true,named:false});
-let demo=false, realState=null, realPlayers=null, S=blank(), photos=[], players=[], uid=null, db=null, mode="local", tab="plan", vs=1, pend=null, noteDraft="", msg="";
+  pts:0,ledger:[],checkedIn:false,pin:null,sightings:[],photoCount:0,showPin:true,named:false,comments:[]});
+let demo=false, realState=null, realPlayers=null, S=blank(), photos=[], players=[], uid=null, db=null, mode="local", tab="plan", vs=1, pend=null, noteDraft="", cDraft="", msg="";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today=()=>new Date().toLocaleDateString("en-CA");
@@ -180,10 +181,16 @@ const pub=()=>({name:S.name,pts:S.pts,zip:S.zip,sightings:S.sightings.length,pla
 function save(){if(demo){head();return}lsSet();clearTimeout(timer);timer=setTimeout(flush,500);head()}
 function flush(){
   if(demo)return;
+  sendComments();
   if(!(db&&uid)){players=S.planDone?[{id:"me",...pub()}]:[];return}
   w("users/"+uid,S);
   const p=JSON.stringify(pub());
   if(S.planDone&&p!==lastPub){lastPub=p;w("players/"+uid,{...pub(),ts:Date.now()})}
+}
+function sendComments(){
+  if(demo||!(db&&uid))return;
+  (S.comments||[]).filter(c=>!c.sent).forEach(c=>{c.sent=true;
+    w("comments/"+c.id,{uid,name:S.name,zip:S.zip,kind:c.kind,text:c.text,ts:c.ts})});
 }
 function award(key,label,pts){S.pts+=pts;S.ledger.unshift({key,label,pts,ts:Date.now()});S.ledger=S.ledger.slice(0,60);msg="+"+pts+" points: "+label}
 
@@ -332,6 +339,24 @@ function boardView(){
   ${S.ledger.length?`<section class="card"><h3>Your points history</h3><ul class="plain">${S.ledger.slice(0,8).map(l=>`<li><b>+${l.pts}</b> ${esc(l.label)}</li>`).join("")}</ul></section>`:""}`;
 }
 
+/* ---------- Comments ---------- */
+const KINDS=["Love it","I have an idea","Something is confusing","Something is broken"];
+function talkView(){
+  if(demo)return `<section class="card"><h2>Comments</h2><div class="empty">Exit the judge demo to leave a comment.</div></section>`;
+  const mine=S.comments||[];
+  return `<section class="card"><h2>Tell the Tech Tridents what you think</h2>
+  <p class="muted">Your comments help our team make PolliVerse better for the whole neighborhood. Please do not include your phone number, email, or street address.</p>
+  <form id="talkForm" class="col" style="display:flex;flex-direction:column;gap:10px">
+    <label for="cKind"><b>What kind of comment?</b></label>
+    <select id="cKind">${KINDS.map(k=>`<option>${esc(k)}</option>`).join("")}</select>
+    <label for="cText"><b>Your comment</b></label>
+    <textarea id="cText" rows="5" maxlength="500" placeholder="What did you like? What should we change?">${esc(cDraft)}</textarea>
+    <div class="row"><button class="btn bloom" type="submit">Send comment</button><span class="muted" id="cCount">${cDraft.length}/500</span></div>
+    <p class="${msg?"":"muted"}" role="status">${esc(msg)}</p>
+  </form></section>
+  ${mine.length?`<section class="card"><h3>Your comments</h3><ul class="plain">${mine.slice(0,10).map(c=>`<li><b>${esc(c.kind)}</b>: ${esc(c.text)} <span class="muted">(${new Date(c.ts).toLocaleDateString("en-CA")})</span></li>`).join("")}</ul></section>`:""}`;
+}
+
 /* ---------- Corridor map ---------- */
 function geom(){const z=ZIPS[S.zip]||ZIPS["27502"];return{lat0:z.lat,lng0:z.lng,kx:111320*Math.cos(z.lat*Math.PI/180),ky:110574}}
 const GAP_MAX=600; // gaps are drawn between groups of yards up to 600 m apart
@@ -419,7 +444,7 @@ function drawMap(){
 /* ---------- Rendering + events ---------- */
 function render(){
   document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab));
-  $("#view").innerHTML=(demo?`<div class="note row" style="justify-content:space-between"><span><b>Judge demo.</b> Sample data. Nothing is saved or shown to neighbors.</span><button class="btn ghost" data-act="exitdemo">Exit demo</button></div>`:"")+{plan:planView,garden:gardenView,board:boardView,map:mapView}[tab]();
+  $("#view").innerHTML=(demo?`<div class="note row" style="justify-content:space-between"><span><b>Judge demo.</b> Sample data. Nothing is saved or shown to neighbors.</span><button class="btn ghost" data-act="exitdemo">Exit demo</button></div>`:"")+{plan:planView,garden:gardenView,board:boardView,map:mapView,talk:talkView}[tab]();
   head();foot();if(tab==="map")drawMap();
   const m=$("#map");if(m)m.addEventListener("click",ev=>{
     if(!S.checkedIn)return;
@@ -435,6 +460,13 @@ document.querySelector("nav").addEventListener("click",e=>{const b=e.target.clos
 
 $("#view").addEventListener("submit",e=>{
   e.preventDefault();
+  if(e.target.id==="talkForm"){
+    const t=($("#cText").value||"").trim().slice(0,500),k=$("#cKind").value;
+    if(t.length<3){msg="Please write a few words first.";render();return}
+    const day=today();
+    if((S.comments||[]).filter(c=>new Date(c.ts).toLocaleDateString("en-CA")===day).length>=5){msg="That is 5 comments today. Thank you! Please come back tomorrow.";render();return}
+    S.comments=[{id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),kind:k,text:t,ts:Date.now(),sent:false},...(S.comments||[])].slice(0,10);
+    cDraft="";msg="Thank you! Your comment was sent to the Tech Tridents.";save();render();return}
   if(e.target.id==="zipForm"){
     const z=$("#zip").value.trim(),n=($("#nick1").value||"").trim().slice(0,20);
     if(!n){msg="Pick a nickname. Please do not use your real name.";render();return}
@@ -442,7 +474,8 @@ $("#view").addEventListener("submit",e=>{
     if(!ZIPS[z]){msg="PolliVerse is testing in "+Object.keys(ZIPS).join(", ")+". Check your ZIP code.";render();return}
     S.zip=z;if(S.step<2)S.step=2;vs=Math.max(vs,2);if(vs===1)vs=2;msg="";save();render()}
 });
-$("#view").addEventListener("input",e=>{if(e.target.id==="sNote")noteDraft=e.target.value});
+$("#view").addEventListener("input",e=>{if(e.target.id==="sNote")noteDraft=e.target.value;
+  if(e.target.id==="cText"){cDraft=e.target.value;const c=$("#cCount");if(c)c.textContent=cDraft.length+"/500"}});
 $("#view").addEventListener("change",e=>{if(e.target.id==="photo"&&e.target.files[0])addPhoto(e.target.files[0])});
 $("#view").addEventListener("click",e=>{
   const b=e.target.closest("[data-act]");if(!b||b.disabled)return;
