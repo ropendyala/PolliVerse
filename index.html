@@ -374,7 +374,7 @@ function planView(){
     <input type="text" id="nick1" maxlength="20" autocomplete="off" placeholder="BeeBuddy" value="${S.named?esc(S.name):""}">
     <label class="small muted" for="zip">ZIP code</label>
     <input class="zip" id="zip" type="text" inputmode="numeric" maxlength="5" autocomplete="postal-code" placeholder="27601" value="${esc(S.zip)}">
-    <label class="small muted" for="street">Street name (optional)</label>
+    <label class="small muted" for="street">Street or place name (optional)</label>
     <input type="text" id="street" maxlength="60" autocomplete="off" placeholder="Oak Street" value="${esc(streetDraft)}">
     <p class="small muted">Only used to open your map near your street. It is not saved and never leaves your phone.</p>
     <div class="row"><button class="btn" type="submit">Start planning</button></div></form>
@@ -580,19 +580,32 @@ function hideTip(){const t=$("#tip");if(t)t.style.display="none"}
 function flyTo(lat,lng,note){
   lview.lmap={lat,lng,z:18,zip:S.zip};msg=note||"";render();
 }
-async function geocodeStreet(q,zip){
-  try{
-    const r=await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q="+encodeURIComponent(q+", "+zip+", North Carolina"),{headers:{"Accept":"application/json"}});
-    const j=await r.json();return j.length?{lat:+j[0].lat,lng:+j[0].lon}:null;
-  }catch(e){return null}
+// Looks a street or place up with OpenStreetMap. Tries the person's ZIP first, then all of North Carolina,
+// because a trail or town far from the ZIP will not match a query that includes the wrong ZIP code.
+async function geocode(q){
+  const c=Z(),vb=`&viewbox=${(c.lng-0.7).toFixed(3)},${(c.lat+0.7).toFixed(3)},${(c.lng+0.7).toFixed(3)},${(c.lat-0.7).toFixed(3)}`;
+  const noNum=q.replace(/^\s*\d+[A-Za-z]?\s+/,"").trim();
+  // Most specific first. Many trails and rural roads have no house numbers in OpenStreetMap, so also try without the number.
+  const tries=[q+", North Carolina"];
+  if(noNum&&noNum!==q)tries.push(noNum+", North Carolina");
+  tries.push(q+", "+S.zip+", North Carolina");
+  for(const t of tries){
+    const r=await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=us"+vb+"&q="+encodeURIComponent(t),{headers:{"Accept":"application/json"}});
+    if(!r.ok)throw new Error("search failed");
+    const j=await r.json(),hit=j.find(x=>/north carolina/i.test(x.display_name||""));
+    if(hit)return{lat:+hit.lat,lng:+hit.lon,name:(hit.display_name||"").split(",").slice(0,3).join(",").trim(),exact:t===tries[0]};
+  }
+  return null;
+}
+async function geocodeStreet(q){
+  try{return await geocode(q)}catch(e){return null}
 }
 async function findStreet(q){
   msg="Searching...";render();
   try{
-    const r=await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q="+encodeURIComponent(q+", "+S.zip+", North Carolina"),{headers:{"Accept":"application/json"}});
-    const j=await r.json();
-    if(!j.length){msg="We could not find that street. Try just the street name, or use the map.";render();return}
-    flyTo(+j[0].lat,+j[0].lon,"Zoom in and tap the spot where you planted.")
+    const f=await geocode(q);
+    if(!f){msg="We could not find that place. Try the street name with the town, like \"Oak St, Apex\", use my location, or drag and zoom the map yourself.";render();return}
+    flyTo(f.lat,f.lng,"Moved the map to "+f.name+(f.exact?"":" (the house number was not found, so this is the street or place)")+". Zoom in and tap the spot where you planted.")
   }catch(e){msg="Street search is not available right now. Use my location, or zoom the map by hand.";render()}
 }
 function drawLeaflet(id,interactive){
@@ -654,8 +667,9 @@ function mapView(){
       :"You are the first pin here. Invite neighbors to start a corridor."}
   return `<section class="card"><h2>${jp?"Jordan Pointe corridor map":"Corridor map: "+esc(Z().n)}</h2>
   <p class="muted">Each dot is a yard. Lines show yards within ${LINK_M} m (about 800 ft), close enough for pollinators to hop between. Gaps are where new plantings help most.</p>
-  ${(!jp&&canPin())?`<div class="note small"><b>Find your yard:</b> Tap <b>Use my location</b> if you are at home, or type your street to move the map there. Then zoom in until you can see your house, and tap the spot where you planted. What you type is only used to move the map. It is not saved.</div>
-  <form id="findForm" class="row" style="gap:8px"><input type="text" id="addr" placeholder="Your street name (not saved)" aria-label="Search for your street" style="flex:1;min-width:150px"><button class="btn ghost" type="submit">Find</button><button class="btn ghost" type="button" data-act="locate">Use my location</button></form>`:""}
+  ${(!jp)?`<div class="note small"><b>Find your street:</b> Tap <b>Use my location</b> if you are at home, or type your street name to move the map there. ${canPin()?"Then zoom in until you can see your house, and tap the spot where you planted.":"When you are ready to drop a pin, zoom in and tap the spot where you planted."} What you type is only used to move the map. It is not saved.</div>
+  <form id="findForm" class="row" style="gap:8px"><input type="text" id="addr" placeholder="Street or place name (not saved)" aria-label="Street or place name" style="flex:1;min-width:150px"><button class="btn ghost" type="submit">Find</button><button class="btn ghost" type="button" data-act="locate">Use my location</button></form>
+  ${canPin()?"":`<p class="err" role="status">${esc(msg)}</p>`}`:""}
   ${jp?`<canvas id="map" style="aspect-ratio:${JP.w}/${JP.h}" role="img" aria-label="Corridor map of planted yards near ${S.zip}"></canvas>`:`<div id="lmap" role="application" aria-label="Street map of planted yards near ${S.zip}"></div>`}
   <div class="row small" style="gap:14px"><span><i class="dot" style="background:var(--bloom)"></i>You</span><span><i class="dot" style="background:var(--green)"></i>Neighbor</span><span><i class="ln"></i>Linked</span><span><i class="ln gap"></i>Gap</span></div>
   <p><b>${ps.length}</b> ${ps.length===1?"yard":"yards"} pinned, <b>${linked}</b> linked. ${mine}</p>
@@ -736,7 +750,7 @@ $("#view").addEventListener("submit",async e=>{
     S.comments=[{id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),kind:k,text:t,ts:Date.now(),sent:false,share:!!($("#cShare")&&$("#cShare").checked)},...(S.comments||[])].slice(0,10);
     cDraft="";cShare=false;msg="Thank you! Your comment was sent to the Tech Tridents.";save();render();return}
   if(e.target.id==="zipForm"){
-    const z=$("#zip").value.trim(),n=($("#nick1").value||"").trim().slice(0,20);streetDraft=($("#street")&&$("#street").value||"").trim().slice(0,60);
+    const changing=S.planDone&&!!S.zip,z=$("#zip").value.trim(),n=($("#nick1").value||"").trim().slice(0,20);streetDraft=($("#street")&&$("#street").value||"").trim().slice(0,60);
     if(!n){msg="Pick a nickname. Please do not use your real name.";render();return}
     S.name=n;S.named=true;
     if(!NC_ZIP(z)){msg="Please enter a North Carolina ZIP code (it starts with 27 or 28).";render();return}
@@ -745,10 +759,12 @@ $("#view").addEventListener("submit",async e=>{
     if(!loc){msg="That ZIP code was not found in North Carolina. Please check it.";render();return}
     S.zip=z;S.loc=ZIPS[z]?null:loc;pend=null;nearKey="";subNearby();
     if(S.gapHint){const gh=S.gapHint.split(",").map(Number);lview.lmap={lat:gh[0],lng:gh[1],z:16,zip:S.zip}}
-    if(streetDraft.length>=3){const c=await geocodeStreet(streetDraft,z),zc=Z();
+    if(streetDraft.length>=3){const c=await geocodeStreet(streetDraft),zc=Z();
       if(c&&hav(zc.lat,zc.lng,c.lat,c.lng)<40)lview.lmap={lat:c.lat,lng:c.lng,z:17,zip:S.zip};
       streetDraft=""}
-    if(S.step<2)S.step=2;vs=Math.max(vs,2);if(vs===1)vs=2;msg="";save();render()}
+    if(S.step<2)S.step=2;vs=Math.max(vs,2);if(vs===1)vs=2;msg="";
+    if(changing){vs=6;tab="home";msg=""}
+    save();render()}
 });
 $("#view").addEventListener("input",e=>{if(e.target.id==="sNote")noteDraft=e.target.value;
   if(e.target.id==="cShare")cShare=e.target.checked;
@@ -774,6 +790,7 @@ $("#view").addEventListener("click",e=>{
   else if(a==="rename"){const n=$("#nick").value.trim().slice(0,20);if(n){S.name=n;msg="Name saved.";save();render()}}
   else if(a==="delphoto"){delPhoto(id)}
   else if(a==="scope"){boardScope=v;render()}
+  else if(a==="chzip"){vs=1;tab="plan";msg="";render()}
   else if(a==="invgap"){inviteOpen=inviteOpen==="g"+b.dataset.i?"":"g"+b.dataset.i;render()}
   else if(a==="invshare"||a==="invsms"||a==="invwa"||a==="invcopy"){inviteAct(a,b.closest(".invbox"))}
   else if(a==="locate"){
@@ -849,6 +866,9 @@ function homeView(){
     <div class="row"><button class="btn" data-act="tab" data-t="${S.planDone?"garden":"plan"}">${S.planDone?"Open My Garden":"Explore your plan"} &rarr;</button></div></section>
   <section class="card"><h2>✨ Explore PolliVerse</h2>
     <div class="etiles">${tiles.map(t=>`<button class="etile" data-act="tab" data-t="${t[0]}"><span class="em" aria-hidden="true">${t[1]}</span><b>${t[2]}</b><span>${esc(t[3])}</span></button>`).join("")}</div></section>
+  <section class="card"><h2>📍 Your location</h2>
+    <p class="muted small">ZIP code <b>${esc(S.zip||"not set")}</b>${S.loc&&S.loc.n?" ("+esc(S.loc.n)+")":""}. Your street name is optional and never saved.</p>
+    <div class="row"><button class="btn ghost" data-act="chzip">Change ZIP code or street</button><button class="btn ghost" data-act="tab" data-t="map">Find my street on the map</button></div></section>
   <section class="card"><h2>🌱 Your next steps</h2>
     <p class="muted small">${left?left+" to go. Each one earns points.":"You did them all. Thank you for helping the pollinators!"}</p>
     <ul class="miss">${missions.map(m=>`<li class="${m[0]?"done":""}"><span class="em" aria-hidden="true">${m[1]}</span><div class="tx"><b>${m[2]}</b><small>${m[3]}</small></div>${m[0]?'<span class="ck" aria-label="Done">&#10003;</span>':`<button class="btn ghost" style="padding:8px 16px" data-act="tab" data-t="${m[4]}">Go</button>`}</li>`).join("")}</ul></section>`;
