@@ -315,7 +315,7 @@ function heroArt(){const e=$("#heroArt");if(e)e.innerHTML=["butterfly-weed","pur
 /* ---------- State ---------- */
 const blank=()=>({v:1,name:"Neighbor "+Math.floor(100+Math.random()*900),zip:"",sun:"",poll:[],plants:[],step:1,planDone:false,
   pts:0,ledger:[],checkedIn:false,pin:null,sightings:[],photoCount:0,showPin:true,named:false,comments:[],planted:[],plantedNote:"",loc:null,invited:[],invitedBy:null,invitedByName:"",gapHint:""});
-let S=blank(), friendsJoined=0, inviteOpen="", photos=[], players=[], nearby=[], gallery=[], galLoaded=false, boardScope="near", photoPub=true, maps={}, lview={}, photoCache={}, reported={}, nearUnsub=null, nearKey="", uid=null, db=null, mode="local", tab="plan", vs=1, pend=null, noteDraft="", cDraft="", cShare=false, msg="";
+let S=blank(), streetDraft="", friendsJoined=0, inviteOpen="", photos=[], players=[], nearby=[], gallery=[], galLoaded=false, boardScope="near", photoPub=true, maps={}, lview={}, photoCache={}, reported={}, nearUnsub=null, nearKey="", uid=null, db=null, mode="local", tab="plan", vs=1, pend=null, noteDraft="", cDraft="", cShare=false, msg="";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today=()=>new Date().toLocaleDateString("en-CA");
@@ -374,6 +374,9 @@ function planView(){
     <input type="text" id="nick1" maxlength="20" autocomplete="off" placeholder="BeeBuddy" value="${S.named?esc(S.name):""}">
     <label class="small muted" for="zip">ZIP code</label>
     <input class="zip" id="zip" type="text" inputmode="numeric" maxlength="5" autocomplete="postal-code" placeholder="27601" value="${esc(S.zip)}">
+    <label class="small muted" for="street">Street name (optional)</label>
+    <input type="text" id="street" maxlength="60" autocomplete="off" placeholder="Oak Street" value="${esc(streetDraft)}">
+    <p class="small muted">Only used to open your map near your street. It is not saved and never leaves your phone.</p>
     <div class="row"><button class="btn" type="submit">Start planning</button></div></form>
     <p class="err" id="zipErr">${esc(msg)}</p>
   </section>`;
@@ -577,6 +580,12 @@ function hideTip(){const t=$("#tip");if(t)t.style.display="none"}
 function flyTo(lat,lng,note){
   lview.lmap={lat,lng,z:18,zip:S.zip};msg=note||"";render();
 }
+async function geocodeStreet(q,zip){
+  try{
+    const r=await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q="+encodeURIComponent(q+", "+zip+", North Carolina"),{headers:{"Accept":"application/json"}});
+    const j=await r.json();return j.length?{lat:+j[0].lat,lng:+j[0].lon}:null;
+  }catch(e){return null}
+}
 async function findStreet(q){
   msg="Searching...";render();
   try{
@@ -727,7 +736,7 @@ $("#view").addEventListener("submit",async e=>{
     S.comments=[{id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),kind:k,text:t,ts:Date.now(),sent:false,share:!!($("#cShare")&&$("#cShare").checked)},...(S.comments||[])].slice(0,10);
     cDraft="";cShare=false;msg="Thank you! Your comment was sent to the Tech Tridents.";save();render();return}
   if(e.target.id==="zipForm"){
-    const z=$("#zip").value.trim(),n=($("#nick1").value||"").trim().slice(0,20);
+    const z=$("#zip").value.trim(),n=($("#nick1").value||"").trim().slice(0,20);streetDraft=($("#street")&&$("#street").value||"").trim().slice(0,60);
     if(!n){msg="Pick a nickname. Please do not use your real name.";render();return}
     S.name=n;S.named=true;
     if(!NC_ZIP(z)){msg="Please enter a North Carolina ZIP code (it starts with 27 or 28).";render();return}
@@ -736,6 +745,9 @@ $("#view").addEventListener("submit",async e=>{
     if(!loc){msg="That ZIP code was not found in North Carolina. Please check it.";render();return}
     S.zip=z;S.loc=ZIPS[z]?null:loc;pend=null;nearKey="";subNearby();
     if(S.gapHint){const gh=S.gapHint.split(",").map(Number);lview.lmap={lat:gh[0],lng:gh[1],z:16,zip:S.zip}}
+    if(streetDraft.length>=3){const c=await geocodeStreet(streetDraft,z),zc=Z();
+      if(c&&hav(zc.lat,zc.lng,c.lat,c.lng)<40)lview.lmap={lat:c.lat,lng:c.lng,z:17,zip:S.zip};
+      streetDraft=""}
     if(S.step<2)S.step=2;vs=Math.max(vs,2);if(vs===1)vs=2;msg="";save();render()}
 });
 $("#view").addEventListener("input",e=>{if(e.target.id==="sNote")noteDraft=e.target.value;
