@@ -186,6 +186,11 @@ nav button[aria-selected="true"]{background:var(--soft);color:var(--green)}
 .miss .tx small{display:block;color:var(--muted)}
 .miss li.done .tx b{text-decoration:line-through;color:var(--muted)}
 .miss .ck{font-size:1.3rem;color:var(--green)}
+.rimg{display:inline-block;overflow:hidden;border-radius:12px;vertical-align:bottom;line-height:0}
+.rimg>img{width:100%;height:100%;object-fit:cover;display:block}
+.rimg>svg{width:100%;height:100%}
+.tile .rimg.ico{width:54px;height:46px;margin-bottom:4px;border-radius:10px}
+.heroart .rimg{border-radius:14px;border:2px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.18)}
 .months{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin:10px 0}
 .mo{border-radius:10px;text-align:center;padding:8px 0 4px;font-weight:700;font-size:1rem;display:flex;flex-direction:column;align-items:center}
 .mo small{font-size:.55rem;font-weight:500;opacity:.8}
@@ -321,7 +326,8 @@ const ART={
  "ny-ironweed":["cluster","#7B3FA0","#5C2A7C"],"sweet-goldenrod":["spike","#F2C230"],
  "smooth-blue-aster":["daisy","#8E8BD6","#F0C23B"],"partridge-pea":["star","#F2C21B","#B3261E"],
  "lance-tickseed":["daisy","#F5C400","#B87400"],"fire-pink":["star","#D6261E","#F7D9D5"]};
-function plantArt(id,w=60){
+function plantArt(id,w=60){const pl=(typeof PLANTS!=="undefined"&&PLANTS.find(x=>x.id===id))||{};return `<span class="rimg" data-q="${pl.l||""}" style="width:${w}px;height:${Math.round(w*1.2)}px">${plantSvg(id,w)}</span>`}
+function plantSvg(id,w=60){
   const [t,c1,c2]=ART[id]||ART["purple-coneflower"];let h="";
   if(t==="daisy"){for(let i=0;i<10;i++)h+=`<ellipse cx="40" cy="20" rx="4.6" ry="11" fill="${c1}" transform="rotate(${i*36} 40 34)"/>`;h+=`<circle cx="40" cy="34" r="7.5" fill="${c2}"/>`}
   else if(t==="cluster"){h=[[40,16],[31,20],[49,20],[24,27],[36,25],[44,25],[56,27],[28,34],[40,32],[52,34],[34,40],[46,40]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="5.2" fill="${i%3===0?c2:c1}"/>`).join("")}
@@ -339,13 +345,34 @@ const BUG={
 function pageHead(eyebrow,title,sub,ids){
   return `<section class="ph"><div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1><p>${sub}</p></div><div class="art" aria-hidden="true">${ids.map(i=>plantArt(i,46)).join("")}</div></section>`;
 }
+const BUG0={...BUG};
 Object.keys(POLL).forEach(k=>{if(!BUG[k])BUG[k]=`<span class="emo" aria-hidden="true">${POLL[k].e}</span>`});
-function heroArt(){const e=$("#heroArt");if(e)e.innerHTML=["butterfly-weed","purple-coneflower","scarlet-bee-balm"].map((i,k)=>plantArt(i,k===1?56:46)).join("")+BUG.butterflies.replace('class="ico"','class="bf" width="40" height="35"')}
+const TAXA={butterflies:"Danaus plexippus",skippers:"Epargyreus clarus",moths:"Hemaris thysbe",hummingbirds:"Archilochus colubris",bees:"Bombus impatiens",solitary:"Agapostemon virescens",carpenter:"Xylocopa virginica",hoverflies:"Toxomerus marginatus",wasps:"Sphex ichneumoneus",beetles:"Trichiotinus affinis"};
+Object.keys(TAXA).forEach(k=>{BUG[k]=`<span class="rimg ico" data-q="${TAXA[k]}">${BUG[k]}</span>`});
+/* Real photos from iNaturalist (looked up by scientific name in the browser, cached on the phone). The drawn art stays as the fallback. */
+let IMG={};try{IMG=JSON.parse(localStorage.getItem("polliverse.imgs")||"{}")}catch(e){}
+const imgBusy={};
+function needImg(q){
+  if(!q||IMG[q]!==undefined||imgBusy[q])return;imgBusy[q]=1;
+  fetch("https://api.inaturalist.org/v1/taxa?rank=species&per_page=1&q="+encodeURIComponent(q)).then(r=>r.json()).then(j=>{
+    const d=((j.results||[])[0]||{}).default_photo;
+    IMG[q]=d&&(d.medium_url||d.url)?{u:(d.medium_url||d.url).replace("/medium.","/small."),a:d.attribution||"iNaturalist"}:null;
+    try{localStorage.setItem("polliverse.imgs",JSON.stringify(IMG))}catch(e){}hydrateImgs()}).catch(()=>{delete imgBusy[q]});
+}
+function hydrateImgs(){
+  document.querySelectorAll(".rimg:not([data-done])").forEach(el=>{
+    const q=el.dataset.q,e=IMG[q];if(!q)return;
+    if(e===undefined){needImg(q);return}
+    el.dataset.done="1";if(!e)return;
+    const fb=el.innerHTML,im=new Image();im.alt="";im.title=e.a;
+    im.onload=()=>{el.innerHTML="";el.appendChild(im)};im.onerror=()=>{el.innerHTML=fb};im.src=e.u});
+}
+function heroArt(){const e=$("#heroArt");if(e)e.innerHTML=["butterfly-weed","purple-coneflower","scarlet-bee-balm"].map((i,k)=>plantArt(i,k===1?56:46)).join("")+BUG0.butterflies.replace('class="ico"','class="bf" width="40" height="35"')}
 
 /* ---------- State ---------- */
 const blank=()=>({v:1,name:"Neighbor "+Math.floor(100+Math.random()*900),zip:"",sun:"",poll:[],plants:[],step:1,planDone:false,
   pts:0,ledger:[],checkedIn:false,pin:null,sightings:[],photoCount:0,showPin:true,named:false,comments:[],planted:[],plantedNote:"",loc:null,invited:[],invitedBy:null,invitedByName:"",gapHint:"",winter:[]});
-let authMod=null, authObj=null, authUser=null, gate=false, authMode="create", authMsg="", authName="", authBusy=false, wsOnly=false, S=blank(), streetDraft="", locNote=null, friendsJoined=0, inviteOpen="", photos=[], players=[], nearby=[], gallery=[], galLoaded=false, boardScope="near", photoPub=true, maps={}, lview={}, photoCache={}, reported={}, nearUnsub=null, nearKey="", uid=null, db=null, mode="local", tab="plan", vs=1, pend=null, noteDraft="", cDraft="", cShare=false, msg="";
+let lastErr="", tErr="", authMod=null, authObj=null, authUser=null, gate=false, authMode="create", authMsg="", authName="", authBusy=false, wsOnly=false, S=blank(), streetDraft="", locNote=null, friendsJoined=0, inviteOpen="", photos=[], players=[], nearby=[], gallery=[], galLoaded=false, boardScope="near", photoPub=true, maps={}, lview={}, photoCache={}, reported={}, nearUnsub=null, nearKey="", uid=null, db=null, mode="local", tab="plan", vs=1, pend=null, noteDraft="", cDraft="", cShare=false, msg="";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today=()=>new Date().toLocaleDateString("en-CA");
@@ -356,7 +383,7 @@ const KEY="polliverse.v1";
 function lsGet(){try{return JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){return null}}
 function lsSet(){try{localStorage.setItem(KEY,JSON.stringify({S,photos}))}catch(e){}}
 const chains={};
-function w(path,data){const p=(chains[path]||Promise.resolve()).then(()=>fb.setDoc(fb.doc(fsDb,path),data)).catch(()=>{mode="local";foot()});chains[path]=p;return p}
+function w(path,data){const p=(chains[path]||Promise.resolve()).then(()=>fb.setDoc(fb.doc(fsDb,path),data)).catch(e=>{mode="local";lastErr=(e&&(e.code||e.message)||"error")+" ("+path.split("/")[0]+")";foot()});chains[path]=p;return p}
 let lastPub="",timer=null;
 const pub=()=>({name:S.name,pts:S.pts,zip:S.zip,zip3:zip3(),invitedBy:(S.invitedBy&&S.invitedBy!==uid)?S.invitedBy:null,photo:((photos.find(p=>p.id&&p.pub!==false)||{}).id)||null,sightings:S.sightings.length,plants:(S.planted&&S.planted.length)||S.plants.length,
   pin:S.pin&&S.showPin!==false&&photos.length>=1?(S.pin.map==="jp"?{map:"jp",u:Math.round(S.pin.u*200)/200,v:Math.round(S.pin.v*200)/200}:{lat:+S.pin.lat.toFixed(4),lng:+S.pin.lng.toFixed(4)}):null});
@@ -371,8 +398,8 @@ function flush(){
 function sendComments(){
   if(!(db&&uid))return;
   (S.comments||[]).filter(c=>!c.sent).forEach(c=>{c.sent=true;
-    w("comments/"+c.id,{uid,name:S.name,zip:S.zip,kind:c.kind,text:c.text,ts:c.ts});
-    if(c.share)w("testimonials/"+c.id,{uid,name:S.name,text:c.text,approved:true,ts:c.ts})});
+    w("comments/"+c.id,{uid,name:S.name,zip:S.zip,kind:c.kind,text:c.text,ts:c.ts}).then(()=>{if(mode==="local")c.sent=false});
+    if(c.share)w("testimonials/"+c.id,{uid,name:S.name,text:c.text,approved:true,ts:c.ts}).then(()=>{if(mode==="local")c.sent=false})});
 }
 function award(key,label,pts){S.pts+=pts;S.ledger.unshift({key,label,pts,ts:Date.now()});S.ledger=S.ledger.slice(0,60);msg="+"+pts+" points: "+label}
 
@@ -380,7 +407,7 @@ function award(key,label,pts){S.pts+=pts;S.ledger.unshift({key,label,pts,ts:Date
 function head(){$("#ptsChip").textContent="🌱 "+S.pts+" points";const w=$("#welcome");if(w)w.textContent="Welcome, "+S.name+"!"}
 function foot(){$("#foot").textContent=(mode==="shared"
   ?"Connected. Your progress is saved and the leaderboard shows everyone using PolliVerse."
-  :"Saved in this browser only. The shared leaderboard is not connected right now.")+" Tip: add PolliVerse to your home screen to use it like an app."}
+  :"Saved in this browser only. The shared leaderboard is not connected right now."+(lastErr?" Last problem: "+lastErr+".":""))+" Tip: add PolliVerse to your home screen to use it like an app. Photos: iNaturalist community, CC licenses."}
 
 /* ---------- Plan flow ---------- */
 const STEPLBL=["ZIP code","Sun","Pollinators","Plants","Where to buy"];
@@ -661,11 +688,11 @@ const SEED_TESTIMONIALS=[
   // {name:"Jordan Pointe neighbor", role:"survey reply", text:"Paste a real quote here."},
 ];
 let liveTestimonials=[];
-const allTestimonials=()=>[...SEED_TESTIMONIALS,...liveTestimonials];
+const allTestimonials=()=>{const ids=new Set(liveTestimonials.map(t=>t.ts));const mine=(S.comments||[]).filter(c=>c.share&&!ids.has(c.ts)).map(c=>({name:S.name,text:c.text,ts:c.ts}));return[...SEED_TESTIMONIALS,...liveTestimonials,...mine].sort((a,b)=>(b.ts||0)-(a.ts||0))};
 function talkView(){
   const mine=S.comments||[];
   const T=allTestimonials(),quotes=T.length?T.map(t=>`<figure class="quote" style="margin:0"><q>${esc(t.text)}</q><cite>${esc(t.name||"A neighbor")}${t.role?", "+esc(t.role):""}</cite></figure>`).join("")
-    :`<div class="empty">No testimonials yet. Be the first neighbor to share a kind word about PolliVerse below.</div>`;
+    :`<div class="empty">${tErr?"Testimonials could not load ("+esc(tErr)+"). The team needs to publish the Firestore rules.":"No testimonials yet. Be the first to share a kind word below."}</div>`;
   return pageHead("Neighbors say","Testimonials","Kind words and good ideas from the people trying PolliVerse.",["black-eyed-susan","wild-columbine"])+
   `<section class="card"><h2>What people are saying</h2>${quotes}</section>
   ${inviteCard("feedback","Ask a friend for feedback","Send a friend the link and ask them to try PolliVerse. Their comments help us fix what is confusing.")}
@@ -697,6 +724,7 @@ function renderBottom(){
   <p class="muted">Green = linked yards. Dashed = gaps to fill.</p>
   ${jp?`<canvas id="map2" style="aspect-ratio:${JP.w}/${JP.h};cursor:default" role="img" aria-label="Corridor map showing pinned yards, links and gaps"></canvas>`:`<div id="lmap2" role="application" aria-label="Street map showing pinned yards, links and gaps"></div>`}
   <div class="row small" style="gap:14px"><span><i class="dot" style="background:var(--bloom)"></i>You</span><span><i class="dot" style="background:var(--green)"></i>Neighbor</span><span><i class="ln"></i>Linked</span><span><i class="ln gap"></i>Gap</span></div>
+  ${(!jp&&S.pin&&S.pin.lat!==undefined)?`<div class="row"><button class="btn ghost" data-act="myyard">📍 Go to my yard</button></div>`:""}
   <p><b>${st.pinned}</b> ${st.pinned===1?"yard":"yards"} pinned, <b>${st.linked}</b> linked, <b>${st.gaps}</b> ${st.gaps===1?"gap":"gaps"}.</p>
   ${gp.length?`<ul class="plain">${gp.slice(0,3).map((g,i)=>`<li><b>Gap:</b> about ${Math.round(g.d*3.281)} ft between two groups of yards. <button class="btn ghost" style="padding:2px 10px;font-size:.8rem" data-act="invgap" data-i="${i}">Invite someone near this gap</button>${inviteOpen==="g"+i?inviteBox({k:"gap",g:gapLL(g)}):""}</li>`).join("")}</ul>`:`<p class="small muted">${st.pinned?"No gaps to close between the yards shown.":"No pins yet. Plant, then drop your pin to start the corridor."}</p>`}</section>`;
   if(jp)drawMap("map2",true);else drawLeaflet("lmap2",false);
@@ -812,7 +840,7 @@ function mapView(){
   return `<section class="card"><h2>${jp?"Jordan Pointe corridor map":"Corridor map: "+esc(Z().n)}</h2>
   <p class="muted">Each dot is a yard. Gaps are where one new planting helps most.</p>
   ${(!jp)?`<div class="note small"><b>Find your street:</b> type it or tap <b>Use my location</b>, then ${canPin()?"tap where you planted.":"zoom in. Pins need plants and a photo."}</div>
-  <form id="findForm" class="row" style="gap:8px"><input type="text" id="addr" placeholder="Street or place name (not saved)" aria-label="Street or place name" style="flex:1;min-width:150px"><button class="btn ghost" type="submit">Find</button><button class="btn ghost" type="button" data-act="locate">Use my location</button></form>
+  <form id="findForm" class="row" style="gap:8px"><input type="text" id="addr" placeholder="Street or place name (not saved)" aria-label="Street or place name" style="flex:1;min-width:150px"><button class="btn ghost" type="submit">Find</button><button class="btn ghost" type="button" data-act="locate">Use my location</button></form>${S.pin&&S.pin.lat!==undefined?`<div class="row"><button class="btn ghost" data-act="myyard">📍 Go to my yard</button></div>`:""}
   ${canPin()?"":`<p class="err" role="status">${esc(msg)}</p>`}`:""}
   ${jp?`<canvas id="map" style="aspect-ratio:${JP.w}/${JP.h}" role="img" aria-label="Corridor map of planted yards near ${S.zip}"></canvas>`:`<div id="lmap" role="application" aria-label="Street map of planted yards near ${S.zip}"></div>`}
   <div class="row small" style="gap:14px"><span><i class="dot" style="background:var(--bloom)"></i>You</span><span><i class="dot" style="background:var(--green)"></i>Neighbor</span><span><i class="ln"></i>Linked</span><span><i class="ln gap"></i>Gap</span></div>
@@ -868,7 +896,7 @@ function render(){
   if(gate){$("#view").innerHTML=authView();$("#bottom")&&($("#bottom").innerHTML="");head();return}
   document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab));
   $("#view").innerHTML={home:homeView,plan:planView,garden:gardenView,board:boardView,map:mapView,talk:talkView,pics:picsView}[tab]();
-  head();foot();heroArt();if(tab==="map"){if(jpMode())drawMap();else drawLeaflet("lmap",true)}renderBottom();
+  head();foot();heroArt();hydrateImgs();if(tab==="map"){if(jpMode())drawMap();else drawLeaflet("lmap",true)}renderBottom();
   ["map","map2"].forEach(cid=>{const c=$("#"+cid);if(!c)return;
     const hit=ev=>{const r=c.getBoundingClientRect(),x=ev.clientX-r.left,y=ev.clientY-r.top;return(c._hit||[]).find(h=>h.photo&&Math.hypot(h.px-x,h.py-y)<16)};
     c.addEventListener("mousemove",ev=>{const h=hit(ev);c.style.cursor=h?"pointer":(cid==="map"&&canPin()?"crosshair":"default");if(h)showTip(h.photo,ev.clientX,ev.clientY);else hideTip()});
@@ -938,6 +966,7 @@ $("#view").addEventListener("click",e=>{
   else if(a==="toBuy"){if(S.step<5)S.step=5;vs=5;save();render();scrollTo(0,0)}
   else if(a==="finish"){S.planDone=true;vs=6;save();render();scrollTo(0,0)}
   else if(a==="edit"){S.planDone=false;vs=4;save();render()}
+  else if(a==="myyard"){if(S.pin&&S.pin.lat!==undefined){setView(S.pin.lat,S.pin.lng,18);msg="";render()}}
   else if(a==="authmode"){authMode=v;authMsg="";render()}
   else if(a==="switchuser"){switchUser()}
   else if(a==="rename"){const n=$("#nick").value.trim().slice(0,20);if(n){S.name=n;msg="Name saved.";save();render()}}
@@ -1141,7 +1170,7 @@ function migratePin(){if(S.pin&&S.pin.map==="jp"){S.pin=null;S.pinned=true;lsSet
       ph.docs.forEach(d=>{if(!have.has(d.id))photos.push({id:d.id,...d.data(),t:null})});
       photos.sort((a,b)=>(b.ts||0)-(a.ts||0));photos=photos.slice(0,6)}catch(e){}
     flush();
-    fb.onSnapshot(fb.query(fb.collection(fsDb,"testimonials"),fb.where("approved","==",true),fb.limit(30)),s=>{liveTestimonials=s.docs.map(d=>d.data()).sort((a,b)=>(b.ts||0)-(a.ts||0));if(tab==="talk")render()},()=>{});
+    fb.onSnapshot(fb.query(fb.collection(fsDb,"testimonials"),fb.limit(100)),s=>{liveTestimonials=s.docs.map(d=>d.data()).filter(t=>t&&t.text&&t.hidden!==true).sort((a,b)=>(b.ts||0)-(a.ts||0));tErr="";if(tab==="talk")render()},e=>{tErr=(e&&e.code)||"error";if(tab==="talk")render()});
     fb.onSnapshot(fb.query(fb.collection(fsDb,"players"),fb.orderBy("pts","desc"),fb.limit(100)),s=>{
       players=s.docs.map(d=>({id:d.id,...d.data()}));
       if(tab==="board")render();
