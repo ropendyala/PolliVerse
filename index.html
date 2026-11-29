@@ -567,19 +567,31 @@ function authView(){
     <p>Everyone in your home can have their own.</p></section>
   <section class="card"><div class="seg" role="group" aria-label="Create or sign in" style="margin-bottom:12px">
     <button data-act="authmode" data-v="create" aria-pressed="${c}">New name</button><button data-act="authmode" data-v="signin" aria-pressed="${!c}">I have a name</button></div>
-  <form id="authForm" style="display:flex;flex-direction:column;gap:8px" data-m="${authMode}">
-    <label class="small muted" for="aName">${c?"Choose a user name":"Your user name"}</label>
-    <input type="text" id="aName" maxlength="20" autocomplete="username" autocapitalize="none" placeholder="BeeBuddy" value="${esc(authName)}">
+  ${authMode==="reset"?resetForm():`<form id="authForm" style="display:flex;flex-direction:column;gap:8px" data-m="${authMode}">
+    <label class="small muted" for="aName">${c?"Choose a user name":"User name or email"}</label>
+    <input type="text" id="aName" maxlength="${c?20:80}" autocomplete="username" autocapitalize="none" placeholder="BeeBuddy" value="${esc(authName)}">
     <label class="small muted" for="aPass">Passcode (6 or more)</label>
     <input type="password" id="aPass" maxlength="40" autocomplete="${c?"new-password":"current-password"}">
     <div class="row"><button class="btn" type="submit" ${authBusy?"disabled":""}>${authBusy?"One moment...":c?"Create my name":"Sign in"}</button></div>
     <p class="err" role="status">${esc(authMsg)}</p>
-    <p class="small muted">${c?"Letters, numbers, . _ - only. Each name is unique. No email needed. Write your passcode down: we cannot reset it.":"Use the name and passcode you picked. Works on any phone."}</p>
-  </form></section>`;
+    <p class="small muted">${c?"Letters, numbers, . _ - only. Each name is unique. No email needed. Write your passcode down: we cannot reset it.":"Use your name (or email, if you added one) and passcode."}</p>
+    ${c?"":`<div class="row"><button type="button" class="btn ghost" data-act="authmode" data-v="reset">Forgot passcode?</button></div>`}
+  </form>`}</section>`;
 }
 function acctCard(){
-  if(hasAcct())return `<section class="card"><h3>👤 ${esc(S.name)}</h3><p class="small muted">Signed in. Sharing this phone? Each person can use their own name.</p>
-    <div class="row"><button class="btn ghost" data-act="switchuser">Switch user</button></div></section>`;
+  if(hasAcct()){
+    const real=authUser.email&&!authUser.email.endsWith("@polliverse.app");
+    return `<section class="card"><h3>👤 ${esc(S.name)}</h3><p class="small muted">Signed in. Sharing this phone? Each person can use their own name.</p>
+    <div class="row"><button class="btn ghost" data-act="switchuser">Switch user</button></div></section>
+    <section class="card"><h3>✉️ Recovery email <span class="small muted">(optional)</span></h3>
+    ${real?`<p class="small">Saved: <b>${esc(authUser.email)}</b>. Sign in with this email, or use <b>Forgot passcode?</b> to reset.</p>`
+    :`<p class="small muted">Add one so you can reset a forgotten passcode. Only you and the team can see it.</p>
+    <form id="emailForm" style="display:flex;flex-direction:column;gap:8px">
+    <input type="email" id="eMail" maxlength="80" autocomplete="email" placeholder="you@example.com" aria-label="Recovery email">
+    <input type="password" id="ePass" maxlength="40" autocomplete="current-password" placeholder="Your passcode" aria-label="Your passcode">
+    <div class="row"><button class="btn" type="submit" ${authBusy?"disabled":""}>Add email</button></div>
+    <p class="${authMsg.startsWith("Check")?"":"err"}" role="status">${esc(authMsg)}</p>
+    <p class="small muted">Under 13? Use a parent's email. After you confirm it, sign in with your email.</p></form>`}</section>`}
   if(authUser&&authUser.isAnonymous)return `<section class="card"><h3>🔑 Claim your user name</h3><p class="small muted">Keep your points and sign back in on any phone.</p>
     <form id="claimForm" style="display:flex;flex-direction:column;gap:8px">
     <input type="text" id="cName" maxlength="20" autocapitalize="none" autocomplete="username" aria-label="User name" value="${esc(S.name.replace(/[^A-Za-z0-9_.-]/g,""))}">
@@ -590,23 +602,62 @@ function acctCard(){
     <input type="text" id="nick" maxlength="20" value="${esc(S.name)}" aria-label="Display name" style="flex:1">
     <button class="btn ghost" data-act="rename">Save name</button></div></section>`;
 }
+
+function resetForm(){
+  return `<form id="resetForm" style="display:flex;flex-direction:column;gap:8px">
+    <label class="small muted" for="rMail">Recovery email you added</label>
+    <input type="email" id="rMail" maxlength="80" autocomplete="email" value="${esc(authName)}">
+    <div class="row"><button class="btn" type="submit" ${authBusy?"disabled":""}>Send reset link</button><button class="btn ghost" type="button" data-act="authmode" data-v="signin">Back</button></div>
+    <p class="${authMsg.startsWith("If ")?"":"err"}" role="status">${esc(authMsg)}</p>
+    <p class="small muted">Only works if you added and confirmed a recovery email in My Garden.</p></form>`;
+}
+async function resetSubmit(){
+  const mail=($("#rMail").value||"").trim();authName=mail;
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)){authMsg="Type the email address you added.";render();return}
+  authBusy=true;authMsg="";render();
+  try{await authMod.sendPasswordResetEmail(authObj,mail)}catch(e){if(e&&e.code==="auth/network-request-failed"){authBusy=false;authMsg=authErr(e);render();return}}
+  authBusy=false;authMsg="If that email is on an account, we sent a reset link. Check your inbox and spam.";render();
+}
+async function claimNameDoc(user,name){
+  // Keeps each name unique even after someone adds a recovery email. Best effort: the sign-up email also blocks duplicates.
+  const ref=fb.doc(fsDb,"names/"+name.toLowerCase());
+  try{const d=await fb.getDoc(ref);
+    if(d.exists())return d.data().uid===user.uid;
+    await fb.setDoc(ref,{uid:user.uid,lower:name.toLowerCase()});return true}catch(e){return true}
+}
+async function addEmail(form){
+  const mail=($("#eMail").value||"").trim(),pass=$("#ePass").value||"";
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)){authMsg="Type a real email address.";render();return}
+  if(!pass){authMsg="Type your passcode to confirm.";render();return}
+  authBusy=true;authMsg="";render();
+  try{
+    const u=authObj.currentUser;
+    await authMod.reauthenticateWithCredential(u,authMod.EmailAuthProvider.credential(u.email,pass));
+    if(!(await claimNameDoc(u,S.name))){throw{code:"auth/credential-already-in-use"}}
+    await authMod.verifyBeforeUpdateEmail(u,mail);
+    authBusy=false;authMsg="Check your inbox and click the link to finish. Until you do, keep signing in with your name.";render();
+  }catch(e){authBusy=false;authMsg=(e&&(e.code==="auth/invalid-credential"||e.code==="auth/wrong-password"))?"That passcode is not right.":(e&&e.code==="auth/email-already-in-use")?"That email is already used by another account.":authErr(e);render()}
+}
 async function authSubmit(form){
   const name=($("#"+(form.id==="claimForm"?"cName":"aName")).value||"").trim(),pass=$("#"+(form.id==="claimForm"?"cPass":"aPass")).value||"";
   authName=name;
-  if(!NAME_RE.test(name)){authMsg="Name: 3 to 20 letters, numbers, . _ or -";render();return}
+  const byMail=form.dataset.m==="signin"&&name.includes("@");
+  if(!byMail&&!NAME_RE.test(name)){authMsg="Name: 3 to 20 letters, numbers, . _ or -";render();return}
   if(pass.length<6){authMsg="Passcode needs at least 6 characters.";render();return}
   authBusy=true;authMsg="";render();
   try{
     if(form.id==="claimForm"){
       const cred=authMod.EmailAuthProvider.credential(mailOf(name),pass);
       const r=await authMod.linkWithCredential(authObj.currentUser,cred);
+      if(!(await claimNameDoc(r.user,name))){try{await r.user.delete()}catch(e){}throw{code:"auth/email-already-in-use"}}
       await authMod.updateProfile(r.user,{displayName:name});authUser=r.user;
       S.name=name;S.named=true;msg="Your name is saved. You can sign in with it on any phone.";authBusy=false;save();render();return}
     if(form.dataset.m==="create"){
       const r=await authMod.createUserWithEmailAndPassword(authObj,mailOf(name),pass);
+      if(!(await claimNameDoc(r.user,name))){try{await r.user.delete()}catch(e){}throw{code:"auth/email-already-in-use"}}
       await authMod.updateProfile(r.user,{displayName:name});
       S.name=name;S.named=true;lsSet();location.reload();return}
-    await authMod.signInWithEmailAndPassword(authObj,mailOf(name),pass);
+    await authMod.signInWithEmailAndPassword(authObj,byMail?name:mailOf(name),pass);
     try{localStorage.removeItem(KEY);localStorage.removeItem("polliverse.view")}catch(e){}
     location.reload();
   }catch(e){authBusy=false;authMsg=authErr(e);render()}
@@ -915,6 +966,8 @@ document.querySelector("nav").addEventListener("click",e=>{const b=e.target.clos
 $("#view").addEventListener("submit",async e=>{
   e.preventDefault();
   if(e.target.id==="authForm"||e.target.id==="claimForm"){authSubmit(e.target);return}
+  if(e.target.id==="resetForm"){resetSubmit();return}
+  if(e.target.id==="emailForm"){addEmail(e.target);return}
   if(e.target.id==="findForm"){const q=($("#addr").value||"").trim();if(q.length<3){msg="Type your street name first.";render();return}findStreet(q);return}
   if(e.target.id==="talkForm"){
     const t=($("#cText").value||"").trim().slice(0,500),k=$("#cKind").value;
