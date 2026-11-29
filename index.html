@@ -186,6 +186,12 @@ nav button[aria-selected="true"]{background:var(--soft);color:var(--green)}
 .miss .tx small{display:block;color:var(--muted)}
 .miss li.done .tx b{text-decoration:line-through;color:var(--muted)}
 .miss .ck{font-size:1.3rem;color:var(--green)}
+.emo{font-size:2rem;line-height:46px;display:block;height:46px}
+.stickybar{position:sticky;bottom:72px;z-index:5;padding:10px 0;display:flex;justify-content:center}
+.stickybar .btn{box-shadow:0 6px 18px rgba(0,0,0,.25);padding:14px 26px;font-size:1.05rem}
+.winter{background:linear-gradient(160deg,#EAF3FB,#F6F1FF);border-color:#B9D3EA}
+.winter h2{margin-top:2px}
+.tiles{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 </style>
 
 </head><body>
@@ -228,9 +234,25 @@ const ZIPS={
   "27539":{n:"Apex (east)",lat:35.7000,lng:-78.8300},
   "27562":{n:"New Hill",lat:35.6430,lng:-78.9970}
 };
-const POLL={butterflies:{label:"Butterflies",sub:"Monarchs, swallowtails, skippers"},
-            hummingbirds:{label:"Hummingbirds",sub:"Ruby-throated, summer visitors"},
-            bees:{label:"Bees",sub:"Bumble bees and native solitary bees"}};
+const POLL={butterflies:{label:"Butterflies",sub:"Monarchs, swallowtails",e:""},
+ skippers:{label:"Skippers",sub:"Small orange-brown flyers",e:"🍂"},
+ moths:{label:"Moths",sub:"Sphinx moths at dusk",e:"🌙"},
+ hummingbirds:{label:"Hummingbirds",sub:"Ruby-throated, summer",e:""},
+ bees:{label:"Bumble bees",sub:"Big fuzzy bees",e:""},
+ solitary:{label:"Mason & sweat bees",sub:"Tiny native bees",e:"🌼"},
+ carpenter:{label:"Carpenter bees",sub:"Shiny, bold, gentle",e:"🪵"},
+ hoverflies:{label:"Hoverflies",sub:"Bee mimics that eat aphids",e:"🪰"},
+ wasps:{label:"Gentle wasps",sub:"Mud daubers, thread-waists",e:"🏺"},
+ beetles:{label:"Beetles",sub:"Flower beetles, fireflies",e:"🪲"}};
+/* extra pollinators per plant (added to each plant's att list below) */
+const MORE={"butterfly-weed":["skippers","solitary","hoverflies"],"purple-coneflower":["skippers","solitary","hoverflies","beetles"],
+ "scarlet-bee-balm":["moths","carpenter","solitary","skippers"],"cardinal-flower":["carpenter"],"trumpet-honeysuckle":["moths","carpenter"],
+ "wild-columbine":["moths","solitary"],"black-eyed-susan":["solitary","hoverflies","beetles","carpenter"],"mountain-mint":["wasps","hoverflies","skippers","solitary","beetles"],
+ "garden-phlox":["moths","skippers","carpenter"],"joe-pye-weed":["skippers","wasps","beetles","hoverflies"],"ny-ironweed":["skippers","wasps","solitary"],
+ "sweet-goldenrod":["wasps","beetles","hoverflies","solitary","skippers"],"smooth-blue-aster":["solitary","hoverflies","wasps","beetles"],
+ "partridge-pea":["wasps","carpenter","solitary"],"lance-tickseed":["solitary","hoverflies","skippers"]};
+/* plants that can be started from seed indoors or in winter-sown jugs */
+const WS=["purple-coneflower","black-eyed-susan","lance-tickseed","mountain-mint","smooth-blue-aster","sweet-goldenrod","wild-columbine","scarlet-bee-balm","partridge-pea","butterfly-weed"];
 /* pots: ok = container friendly, deep = needs a 16 in+ deep pot, no = plant in the ground */
 const PLANTS=[
  {id:"butterfly-weed",n:"Butterfly weed",l:"Asclepias tuberosa",h:"1 to 2.5 ft",m:"Low",c:"Perennial",sun:["full"],att:["butterflies","bees"],bloom:"May to Aug",pots:"deep",note:"Monarch caterpillar host. Long taproot, so it does not like to be moved."},
@@ -250,6 +272,7 @@ const PLANTS=[
  {id:"lance-tickseed",n:"Lanceleaf tickseed",l:"Coreopsis lanceolata",h:"1 to 2 ft",m:"Low",c:"Perennial",sun:["full"],att:["bees","butterflies"],bloom:"May to Jul",pots:"ok",note:"Compact, good for a 4x4 ft patch or a single pot."},
  {id:"fire-pink",n:"Fire pink",l:"Silene virginica",h:"1 to 2 ft",m:"Low",c:"Short-lived perennial",sun:["part"],att:["hummingbirds"],bloom:"Apr to Jun",pots:"ok",note:"Bright red spring flowers that hummingbirds visit."}
 ];
+PLANTS.forEach(p=>{p.att=[...new Set([...p.att,...(MORE[p.id]||[])])];p.ws=WS.includes(p.id)});
 /* Sources found during team research. Distances are straight-line from the town center, so call ahead. */
 const SHOPS=[
  {n:"Garden Supply Company",town:"Cary",lat:35.7915,lng:-78.7811,note:"Garden center with a resident beekeeper."},
@@ -310,12 +333,13 @@ const BUG={
 function pageHead(eyebrow,title,sub,ids){
   return `<section class="ph"><div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1><p>${sub}</p></div><div class="art" aria-hidden="true">${ids.map(i=>plantArt(i,46)).join("")}</div></section>`;
 }
+Object.keys(POLL).forEach(k=>{if(!BUG[k])BUG[k]=`<span class="emo" aria-hidden="true">${POLL[k].e}</span>`});
 function heroArt(){const e=$("#heroArt");if(e)e.innerHTML=["butterfly-weed","purple-coneflower","scarlet-bee-balm"].map((i,k)=>plantArt(i,k===1?56:46)).join("")+BUG.butterflies.replace('class="ico"','class="bf" width="40" height="35"')}
 
 /* ---------- State ---------- */
 const blank=()=>({v:1,name:"Neighbor "+Math.floor(100+Math.random()*900),zip:"",sun:"",poll:[],plants:[],step:1,planDone:false,
-  pts:0,ledger:[],checkedIn:false,pin:null,sightings:[],photoCount:0,showPin:true,named:false,comments:[],planted:[],plantedNote:"",loc:null,invited:[],invitedBy:null,invitedByName:"",gapHint:""});
-let S=blank(), streetDraft="", locNote=null, friendsJoined=0, inviteOpen="", photos=[], players=[], nearby=[], gallery=[], galLoaded=false, boardScope="near", photoPub=true, maps={}, lview={}, photoCache={}, reported={}, nearUnsub=null, nearKey="", uid=null, db=null, mode="local", tab="plan", vs=1, pend=null, noteDraft="", cDraft="", cShare=false, msg="";
+  pts:0,ledger:[],checkedIn:false,pin:null,sightings:[],photoCount:0,showPin:true,named:false,comments:[],planted:[],plantedNote:"",loc:null,invited:[],invitedBy:null,invitedByName:"",gapHint:"",winter:[]});
+let wsOnly=false, S=blank(), streetDraft="", locNote=null, friendsJoined=0, inviteOpen="", photos=[], players=[], nearby=[], gallery=[], galLoaded=false, boardScope="near", photoPub=true, maps={}, lview={}, photoCache={}, reported={}, nearUnsub=null, nearKey="", uid=null, db=null, mode="local", tab="plan", vs=1, pend=null, noteDraft="", cDraft="", cShare=false, msg="";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today=()=>new Date().toLocaleDateString("en-CA");
@@ -370,11 +394,11 @@ function locCard(){
 }
 function planView(){
   if(S.planDone&&vs>=6)return donePlan();
-  let h=stepper()+locCard();
+  let h=stepper()+locCard()+(isWinter()&&vs<4&&vs>1?winterCard():"");
   if(vs===1){
     h+=`${S.invitedByName&&!S.zip?`<section class="card"><div class="note"><b>${esc(S.invitedByName)}</b> invited you to PolliVerse.${S.gapHint?" There is a gap in the pollinator corridor near them that you may be able to help close.":""} Enter your ZIP code to join.</div></section>`:""}
     <section class="card"><h2>Welcome to PolliVerse</h2>
-    <p class="muted">Pick a nickname and enter your ZIP code to start. Any North Carolina ZIP code works.</p>
+    <p class="muted">Nickname + NC ZIP code. That is all.</p>
     <form id="zipForm" style="display:flex;flex-direction:column;gap:8px">
     <label class="small muted" for="nick1">Nickname (shown on the leaderboard, not your real name)</label>
     <input type="text" id="nick1" maxlength="20" autocomplete="off" placeholder="BeeBuddy" value="${S.named?esc(S.name):""}">
@@ -382,34 +406,45 @@ function planView(){
     <input class="zip" id="zip" type="text" inputmode="numeric" maxlength="5" autocomplete="postal-code" placeholder="27601" value="${esc(S.zip)}">
     <label class="small muted" for="street">Street or place name (optional)</label>
     <input type="text" id="street" maxlength="60" autocomplete="off" placeholder="Oak Street" value="${esc(streetDraft)}">
-    <p class="small muted">Only used to open your map near your street. It is not saved and never leaves your phone.</p>
+    <p class="small muted">Only moves your map. Never saved.</p>
     <div class="row"><button class="btn" type="submit">Start planning</button></div></form>
     <p class="err" id="zipErr">${esc(msg)}</p>
   </section>`;
   }else if(vs===2){
-    h+=`<section class="card"><h2>Where will you plant?</h2><p class="muted">Pick the sunniest spot you could use in ${esc(Z().n)}.</p>
+    h+=`<section class="card"><h2>How sunny is your spot?</h2>
     <div class="tiles">
       <button class="tile" data-act="sun" data-v="full" aria-pressed="${S.sun==="full"}">${BUG.full}<b>Full sun</b><span class="small muted">6 or more hours of direct sun</span></button>
       <button class="tile" data-act="sun" data-v="part" aria-pressed="${S.sun==="part"}">${BUG.part}<b>Partial sun</b><span class="small muted">3 to 6 hours of direct sun</span></button>
     </div></section>`;
   }else if(vs===3){
-    h+=`<section class="card"><h2>Who do you want to attract?</h2><p class="muted">Choose one or more.</p>
+    h+=`<section class="card"><h2>Who will you help?</h2><p class="muted">Pick any. ${Object.keys(POLL).length} to choose from.</p>
     <div class="tiles">${Object.keys(POLL).map(k=>`<button class="tile" data-act="poll" data-v="${k}" aria-pressed="${S.poll.includes(k)}">${BUG[k]}<b>${POLL[k].label}</b><span class="small muted">${POLL[k].sub}</span></button>`).join("")}</div>
     <div class="row"><button class="btn" data-act="toPlants" ${S.poll.length?"":"disabled"}>Show native plants</button></div></section>`;
   }else if(vs===4){
-    const list=PLANTS.filter(matches).map(p=>({p,k:p.att.filter(a=>S.poll.includes(a)).length})).sort((a,b)=>b.k-a.k||a.p.n.localeCompare(b.p.n));
+    const list=PLANTS.filter(matches).filter(p=>!wsOnly||p.ws).map(p=>({p,k:p.att.filter(a=>S.poll.includes(a)).length})).sort((a,b)=>b.k-a.k||a.p.n.localeCompare(b.p.n));
     h+=`<section class="card"><h2>Apex native plants for you</h2>
-    <p class="muted">${list.length} plants for ${S.sun==="full"?"full":"partial"} sun that attract ${S.poll.map(k=>POLL[k].label.toLowerCase()).join(", ")}. Tap to select, then choose soil or pot.</p>
+    <p class="muted">${list.length} plants. Tap <b>Select</b>, then <b>Continue</b>.</p>
+    ${isWinter()?`<div class="row"><button class="btn ${wsOnly?"":"ghost"}" data-act="winterPlants">❄️ Start indoors now</button><button class="btn ${wsOnly?"ghost":""}" data-act="wsall">All plants</button></div>`:""}
     ${regionNote()?`<div class="note small"><b>Heads up:</b> ${esc(regionNote())} Check with your <a href="https://plants.ces.ncsu.edu/" target="_blank" rel="noopener">NC State Extension Plant Toolbox</a> or your county Extension office.</div>`:""}
-    <div class="note small">Heights and care are general guidance. Confirm local details with NC Cooperative Extension or the NC Native Plant Society.</div></section>`;
+    </section>`;
     h+=list.map(({p})=>plantCard(p)).join("");
-    h+=`<section class="card"><div class="row"><button class="btn" data-act="toBuy" ${S.plants.length?"":"disabled"}>Where can I buy these? (${S.plants.length} selected)</button></div></section>`;
+    h+=`<div class="stickybar"><button class="btn" data-act="toBuy" ${S.plants.length?"":"disabled"}>${S.plants.length?"Continue ("+S.plants.length+" selected) →":"Select a plant to continue"}</button></div>`;
   }else if(vs===5){
     h+=buyView();
   }
   return h;
 }
 
+
+const WTASKS=[["leaves","🍂","Leave leaves and stems","Many bees overwinter inside them"],["hotel","🏠","Make a bee hotel","Drill holes in untreated wood"],["jug","🥛","Winter-sow a seed jug","Cold weather wakes native seeds"],["pledge","📅","Pledge a spring spot","Pick where it will go"]];
+const isWinter=()=>{const m=new Date().getMonth();return m>=10||m<=1};
+function winterCard(){
+  const done=S.winter||[],left=WTASKS.filter(t=>!done.includes(t[0])).length;
+  return `<section class="card winter"><div class="eyebrow">❄️ Winter plan</div><h2>Pollinators sleep. You can still help.</h2>
+  <p class="muted small">${left?left+" winter jobs left, +10 points each.":"All winter jobs done. See you in spring! 🌷"}</p>
+  <ul class="miss">${WTASKS.map(t=>{const d=done.includes(t[0]);return `<li class="${d?"done":""}"><span class="em" aria-hidden="true">${t[1]}</span><div class="tx"><b>${t[2]}</b><small>${t[3]}</small></div>${d?'<span class="ck">&#10003;</span>':`<button class="btn ghost" style="padding:8px 16px" data-act="wtask" data-id="${t[0]}">Done</button>`}</li>`}).join("")}</ul>
+  <div class="row"><button class="btn" data-act="winterPlants">🌱 Plants to start indoors</button></div></section>`;
+}
 function plantCard(p){
   const sp=S.plants.find(x=>x.id===p.id), on=!!sp;
   const potTxt={ok:"Soil or pot",deep:"Soil, or a pot 16 in+ deep",no:"Soil only"}[p.pots];
@@ -421,10 +456,10 @@ function plantCard(p){
       <div><dt>Height</dt><dd>${p.h}</dd></div><div><dt>Maintenance</dt><dd>${p.m}</dd></div>
       <div><dt>Life cycle</dt><dd>${p.c}</dd></div><div><dt>Blooms</dt><dd>${p.bloom}</dd></div>
       <div><dt>Where to plant</dt><dd>${potTxt}</dd></div></dl>
-    <p class="small muted">${esc(p.note)}</p>
+    <p class="small muted">${esc(p.note)}${p.ws?" ❄️ Can start from seed in winter.":""}</p>
     ${on?`<div class="row"><span class="small">Plant in:</span><div class="seg" role="group" aria-label="Soil or pot">
       <button data-act="method" data-id="${p.id}" data-v="soil" aria-pressed="${sp.method==="soil"}">Soil</button>
-      <button data-act="method" data-id="${p.id}" data-v="pot" aria-pressed="${sp.method==="pot"}" ${p.pots==="no"?"disabled":""}>Pot</button></div></div>`:""}
+      <button data-act="method" data-id="${p.id}" data-v="pot" aria-pressed="${sp.method==="pot"}" ${p.pots==="no"?"disabled":""}>Pot</button>${p.ws?`<button data-act="method" data-id="${p.id}" data-v="indoor" aria-pressed="${sp.method==="indoor"}">Seeds indoors</button>`:""}</div></div>`:""}
   </article>`;
 }
 
@@ -434,7 +469,7 @@ function buyView(){
   const q=encodeURIComponent("native plant nursery near "+S.zip);
   return `<section class="card"><h2>Where to buy near ${S.zip}</h2>
     <h3>Your shopping list</h3>
-    <ul class="plain">${S.plants.map(sp=>{const p=PLANTS.find(x=>x.id===sp.id);return `<li><b>${esc(p.n)}</b> <span class="muted">(${esc(p.l)}), plant in ${sp.method==="pot"?"a pot":"soil"}</span></li>`}).join("")}</ul>
+    <ul class="plain">${S.plants.map(sp=>{const p=PLANTS.find(x=>x.id===sp.id);return `<li><b>${esc(p.n)}</b> <span class="muted">(${esc(p.l)}), ${sp.method==="indoor"?"start seeds indoors or in a winter-sow jug":sp.method==="pot"?"plant in a pot":"plant in soil"}</span></li>`}).join("")}</ul>
     <div class="note small">Ask for plants grown without neonicotinoid pesticides. Those can harm the bees and butterflies you are trying to help.</div></section>
     <section class="card"><h3>Native plant sources, nearest first</h3>
     ${shops.map(s=>`<div class="row" style="justify-content:space-between;align-items:flex-start">
@@ -602,6 +637,12 @@ async function geocode(q){
     const j=await r.json(),hit=j.find(x=>/north carolina/i.test(x.display_name||""));
     if(hit)return{lat:+hit.lat,lng:+hit.lon,name:(hit.display_name||"").split(",").slice(0,3).join(",").trim(),exact:t===tries[0]};
   }
+  // Second opinion from Photon (also OpenStreetMap data) when Nominatim finds nothing.
+  for(const t of [q,noNum].filter((x,i,a)=>x&&a.indexOf(x)===i)){
+    try{const r=await fetch("https://photon.komoot.io/api/?limit=6&lat="+c.lat+"&lon="+c.lng+"&q="+encodeURIComponent(t+" North Carolina"));
+      if(!r.ok)continue;const j=await r.json(),f=(j.features||[]).find(x=>(x.properties||{}).state==="North Carolina");
+      if(f){const pr=f.properties;return{lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0],name:[pr.name||pr.street,pr.city||pr.county,"North Carolina"].filter(Boolean).join(", "),exact:false}}}catch(e){}
+  }
   return null;
 }
 async function geocodeStreet(q){
@@ -674,7 +715,7 @@ function mapView(){
       :"You are the first pin here. Invite neighbors to start a corridor."}
   return `<section class="card"><h2>${jp?"Jordan Pointe corridor map":"Corridor map: "+esc(Z().n)}</h2>
   <p class="muted">Each dot is a yard. Lines show yards within ${LINK_M} m (about 800 ft), close enough for pollinators to hop between. Gaps are where new plantings help most.</p>
-  ${(!jp)?`<div class="note small"><b>Find your street:</b> Tap <b>Use my location</b> if you are at home, or type your street name to move the map there. ${canPin()?"Then zoom in until you can see your house, and tap the spot where you planted.":"When you are ready to drop a pin, zoom in and tap the spot where you planted."} What you type is only used to move the map. It is not saved.</div>
+  ${(!jp)?`<div class="note small"><b>Find your street:</b> type it or tap <b>Use my location</b>, then ${canPin()?"tap where you planted.":"zoom in. Pins need plants and a photo."}</div>
   <form id="findForm" class="row" style="gap:8px"><input type="text" id="addr" placeholder="Street or place name (not saved)" aria-label="Street or place name" style="flex:1;min-width:150px"><button class="btn ghost" type="submit">Find</button><button class="btn ghost" type="button" data-act="locate">Use my location</button></form>
   ${canPin()?"":`<p class="err" role="status">${esc(msg)}</p>`}`:""}
   ${jp?`<canvas id="map" style="aspect-ratio:${JP.w}/${JP.h}" role="img" aria-label="Corridor map of planted yards near ${S.zip}"></canvas>`:`<div id="lmap" role="application" aria-label="Street map of planted yards near ${S.zip}"></div>`}
@@ -790,7 +831,10 @@ $("#view").addEventListener("click",e=>{
   else if(a==="tab"){if(b.dataset.t==="map"&&b.getAttribute("aria-disabled")==="true"){msg="Upload a planting photo first (and check in) to drop your pin.";render();return}go(b.dataset.t)}
   else if(a==="sun"){S.sun=v;prune();if(S.step<3)S.step=3;vs=3;save();render()}
   else if(a==="poll"){S.poll=S.poll.includes(v)?S.poll.filter(k=>k!==v):[...S.poll,v];prune();save();render()}
-  else if(a==="toPlants"){if(S.step<4)S.step=4;vs=4;save();render()}
+  else if(a==="wtask"){S.winter=S.winter||[];if(!S.winter.includes(id)){S.winter.push(id);award("w_"+id,"Winter job done",10);save()}render()}
+  else if(a==="winterPlants"){wsOnly=true;if(!S.sun)S.sun="full";if(!S.poll.length)S.poll=["bees","butterflies"];if(S.step<4)S.step=4;vs=4;tab="plan";save();render();scrollTo(0,0)}
+  else if(a==="wsall"){wsOnly=false;render()}
+  else if(a==="toPlants"){wsOnly=false;if(S.step<4)S.step=4;vs=4;save();render()}
   else if(a==="pick"){S.plants=S.plants.some(p=>p.id===id)?S.plants.filter(p=>p.id!==id):[...S.plants,{id,method:"soil"}];save();render()}
   else if(a==="method"){const sp=S.plants.find(p=>p.id===id);if(sp){sp.method=v;save();render()}}
   else if(a==="toBuy"){if(S.step<5)S.step=5;vs=5;save();render();scrollTo(0,0)}
@@ -874,6 +918,7 @@ function homeView(){
     <h1>Small yards,<br>big flutter.</h1>
     <p>Grow something beautiful, help pollinators, and connect your yard to a neighborhood corridor.</p>
     <div class="row"><button class="btn" data-act="tab" data-t="${S.planDone?"garden":"plan"}">${S.planDone?"Open My Garden":"Explore your plan"} &rarr;</button></div></section>
+  ${isWinter()?winterCard():""}
   <section class="card"><h2>✨ Explore PolliVerse</h2>
     <div class="etiles">${tiles.map(t=>`<button class="etile" data-act="tab" data-t="${t[0]}"><span class="em" aria-hidden="true">${t[1]}</span><b>${t[2]}</b><span>${esc(t[3])}</span></button>`).join("")}</div></section>
   <section class="card"><h2>📍 Your location</h2>
