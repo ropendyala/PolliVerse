@@ -315,7 +315,7 @@ function heroArt(){const e=$("#heroArt");if(e)e.innerHTML=["butterfly-weed","pur
 /* ---------- State ---------- */
 const blank=()=>({v:1,name:"Neighbor "+Math.floor(100+Math.random()*900),zip:"",sun:"",poll:[],plants:[],step:1,planDone:false,
   pts:0,ledger:[],checkedIn:false,pin:null,sightings:[],photoCount:0,showPin:true,named:false,comments:[],planted:[],plantedNote:"",loc:null,invited:[],invitedBy:null,invitedByName:"",gapHint:""});
-let S=blank(), streetDraft="", friendsJoined=0, inviteOpen="", photos=[], players=[], nearby=[], gallery=[], galLoaded=false, boardScope="near", photoPub=true, maps={}, lview={}, photoCache={}, reported={}, nearUnsub=null, nearKey="", uid=null, db=null, mode="local", tab="plan", vs=1, pend=null, noteDraft="", cDraft="", cShare=false, msg="";
+let S=blank(), streetDraft="", locNote=null, friendsJoined=0, inviteOpen="", photos=[], players=[], nearby=[], gallery=[], galLoaded=false, boardScope="near", photoPub=true, maps={}, lview={}, photoCache={}, reported={}, nearUnsub=null, nearKey="", uid=null, db=null, mode="local", tab="plan", vs=1, pend=null, noteDraft="", cDraft="", cShare=false, msg="";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today=()=>new Date().toLocaleDateString("en-CA");
@@ -329,7 +329,7 @@ const chains={};
 function w(path,data){const p=(chains[path]||Promise.resolve()).then(()=>fb.setDoc(fb.doc(fsDb,path),data)).catch(()=>{mode="local";foot()});chains[path]=p;return p}
 let lastPub="",timer=null;
 const pub=()=>({name:S.name,pts:S.pts,zip:S.zip,zip3:zip3(),invitedBy:(S.invitedBy&&S.invitedBy!==uid)?S.invitedBy:null,photo:((photos.find(p=>p.id&&p.pub!==false)||{}).id)||null,sightings:S.sightings.length,plants:(S.planted&&S.planted.length)||S.plants.length,
-  pin:S.pin&&S.showPin!==false?(S.pin.map==="jp"?{map:"jp",u:Math.round(S.pin.u*200)/200,v:Math.round(S.pin.v*200)/200}:{lat:+S.pin.lat.toFixed(4),lng:+S.pin.lng.toFixed(4)}):null});
+  pin:S.pin&&S.showPin!==false&&photos.length>=1?(S.pin.map==="jp"?{map:"jp",u:Math.round(S.pin.u*200)/200,v:Math.round(S.pin.v*200)/200}:{lat:+S.pin.lat.toFixed(4),lng:+S.pin.lng.toFixed(4)}):null});
 function save(){lsSet();clearTimeout(timer);timer=setTimeout(flush,500);head()}
 function flush(){
   sendComments();
@@ -362,9 +362,15 @@ function stepper(){
 function matches(p){return p.sun.includes(S.sun)&&p.att.some(a=>S.poll.includes(a))}
 function prune(){S.plants=S.plants.filter(sp=>{const p=PLANTS.find(x=>x.id===sp.id);return p&&matches(p)})}
 
+function saveView(){try{localStorage.setItem("polliverse.view",JSON.stringify(lview.lmap||null))}catch(e){}}
+function locCard(){
+  if(!locNote)return"";
+  return `<section class="card"><div class="note"><b>📍 Map location:</b> ${locNote.ok?`We will open your map near <b>${esc(locNote.name)}</b>${locNote.miles>40?` (about ${locNote.miles} miles from ZIP ${esc(S.zip)}, so check that is what you meant)`:""}.`:"We could not find that street, so your map will open on your ZIP code area. You can search again on the Corridor tab."}
+  <div class="row" style="margin-top:8px">${locNote.ok?`<button class="btn ghost" data-act="tab" data-t="map">Show on map</button>`:""}<button class="btn ghost" data-act="chzip">Change</button><button class="btn ghost" data-act="locok">OK</button></div></div></section>`;
+}
 function planView(){
   if(S.planDone&&vs>=6)return donePlan();
-  let h=stepper();
+  let h=stepper()+locCard();
   if(vs===1){
     h+=`${S.invitedByName&&!S.zip?`<section class="card"><div class="note"><b>${esc(S.invitedByName)}</b> invited you to PolliVerse.${S.gapHint?" There is a gap in the pollinator corridor near them that you may be able to help close.":""} Enter your ZIP code to join.</div></section>`:""}
     <section class="card"><h2>Welcome to PolliVerse</h2>
@@ -454,12 +460,13 @@ function donePlan(){
 /* ---------- My Garden ---------- */
 let photoOk=false;
 const PHOTO_RULE="Only photograph your plants: the container or the patch of ground where you planted. Please do not include people, faces, children, pets, house numbers, license plates or street signs.";
-const canPin=()=>S.checkedIn&&S.plants.length>0&&S.photoCount>=1;
+const havePhoto=()=>photos.length>=1;
+const canPin=()=>S.checkedIn&&S.plants.length>0&&havePhoto();
 function pinNeeds(){
   const n=[];
   if(!S.plants.length)n.push("Pick your plants in the Plan tab.");
   if(!S.checkedIn)n.push("Check in under My Garden after you plant.");
-  if(S.photoCount<1)n.push("Upload a photo of your plants outdoors, in the ground or in a container.");
+  if(!havePhoto())n.push("Upload a photo of your plants outdoors, in the ground or in a container.");
   return n;
 }
 function gardenView(){
@@ -578,7 +585,7 @@ function showTip(id,x,y){
 function posTip(x,y){const t=$("#tip"),w=t.offsetWidth||200,h=t.offsetHeight||160;t.style.left=Math.max(8,Math.min(innerWidth-w-8,x+14))+"px";t.style.top=Math.max(8,Math.min(innerHeight-h-8,y-h-10))+"px"}
 function hideTip(){const t=$("#tip");if(t)t.style.display="none"}
 function flyTo(lat,lng,note){
-  lview.lmap={lat,lng,z:18,zip:S.zip};msg=note||"";render();
+  lview.lmap={lat,lng,z:18,zip:S.zip};saveView();msg=note||"";render();
 }
 // Looks a street or place up with OpenStreetMap. Tries the person's ZIP first, then all of North Carolina,
 // because a trail or town far from the ZIP will not match a query that includes the wrong ZIP code.
@@ -759,8 +766,10 @@ $("#view").addEventListener("submit",async e=>{
     if(!loc){msg="That ZIP code was not found in North Carolina. Please check it.";render();return}
     S.zip=z;S.loc=ZIPS[z]?null:loc;pend=null;nearKey="";subNearby();
     if(S.gapHint){const gh=S.gapHint.split(",").map(Number);lview.lmap={lat:gh[0],lng:gh[1],z:16,zip:S.zip}}
+    locNote=null;
     if(streetDraft.length>=3){const c=await geocodeStreet(streetDraft),zc=Z();
-      if(c&&hav(zc.lat,zc.lng,c.lat,c.lng)<40)lview.lmap={lat:c.lat,lng:c.lng,z:17,zip:S.zip};
+      if(c){lview.lmap={lat:c.lat,lng:c.lng,z:17,zip:S.zip};saveView();locNote={ok:true,name:c.name,miles:Math.round(hav(zc.lat,zc.lng,c.lat,c.lng))}}
+      else locNote={ok:false};
       streetDraft=""}
     if(S.step<2)S.step=2;vs=Math.max(vs,2);if(vs===1)vs=2;msg="";
     if(changing){vs=6;tab="home";msg=""}
@@ -791,6 +800,7 @@ $("#view").addEventListener("click",e=>{
   else if(a==="delphoto"){delPhoto(id)}
   else if(a==="scope"){boardScope=v;render()}
   else if(a==="chzip"){vs=1;tab="plan";msg="";render()}
+  else if(a==="locok"){locNote=null;render()}
   else if(a==="invgap"){inviteOpen=inviteOpen==="g"+b.dataset.i?"":"g"+b.dataset.i;render()}
   else if(a==="invshare"||a==="invsms"||a==="invwa"||a==="invcopy"){inviteAct(a,b.closest(".invbox"))}
   else if(a==="locate"){
@@ -807,7 +817,7 @@ $("#view").addEventListener("click",e=>{
   else if(a==="savepin"){if(!pend||!canPin())return;const first=!S.pin&&!S.pinned;S.pin={...pend};S.pinned=true;pend=null;
     if(first)award("pin","Pinned where you planted",30);else msg="Pin moved.";save();render()}
   else if(a==="showpin"){S.showPin=S.showPin===false;save();render()}
-  else if(a==="coord"){const m=$("#coord").value.match(/(-?\d+\.\d+)\s*[, ]\s*(-?\d+\.\d+)/),g=geom();
+  else if(a==="coord"){if(!canPin()){msg="Add your plants and a planting photo first.";render();return}const m=$("#coord").value.match(/(-?\d+\.\d+)\s*[, ]\s*(-?\d+\.\d+)/),g=geom();
     if(!m){msg="Paste two numbers like 35.6540, -78.9890.";render();return}
     const lat=+m[1],lng=+m[2];
     if(Math.abs(lat-g.lat0)>0.05||Math.abs(lng-g.lng0)>0.06){msg="Those coordinates are too far from ZIP "+S.zip+".";render();return}
@@ -844,7 +854,7 @@ function delPhoto(id){
   photos=photos.filter(p=>p.id!==id);
   if(db&&uid&&id&&fb){fb.deleteDoc(fb.doc(fsDb,"photos/"+id)).catch(()=>{});fb.deleteDoc(fb.doc(fsDb,"thumbs/"+id)).catch(()=>{});delete photoCache[id]}
   gallery=gallery.filter(g=>g.id!==id);
-  msg="Photo removed.";save();render();
+  msg="Photo removed.";if(!photos.length&&S.pin){S.pin=null;msg="Photo removed. Your pin was taken off the map. Add a new planting photo to pin again."}save();render();
 }
 /* ---------- Home ---------- */
 function homeView(){
@@ -956,6 +966,7 @@ function migratePin(){if(S.pin&&S.pin.map==="jp"){S.pin=null;S.pinned=true;lsSet
 (function start(){
   const l=lsGet();if(l&&l.S){S={...blank(),...l.S};photos=l.photos||[]}
   migratePin();
+  try{const v=JSON.parse(localStorage.getItem("polliverse.view")||"null");if(v&&v.zip===S.zip)lview.lmap=v}catch(e){}
   try{const q=new URLSearchParams(location.search),inv=q.get("inv"),n=q.get("n"),g=q.get("g");
     if(inv&&/^[A-Za-z0-9]{6,40}$/.test(inv)&&!S.invitedBy){S.invitedBy=inv;S.invitedByName=(n||"").replace(/[^\w .'-]/g,"").slice(0,20);
       if(g&&/^-?\d{1,2}\.\d+,-?\d{1,3}\.\d+$/.test(g))S.gapHint=g;lsSet()}
