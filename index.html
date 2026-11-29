@@ -186,6 +186,12 @@ nav button[aria-selected="true"]{background:var(--soft);color:var(--green)}
 .miss .tx small{display:block;color:var(--muted)}
 .miss li.done .tx b{text-decoration:line-through;color:var(--muted)}
 .miss .ck{font-size:1.3rem;color:var(--green)}
+.months{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin:10px 0}
+.mo{border-radius:10px;text-align:center;padding:8px 0 4px;font-weight:700;font-size:1rem;display:flex;flex-direction:column;align-items:center}
+.mo small{font-size:.55rem;font-weight:500;opacity:.8}
+.mo.on{background:linear-gradient(160deg,#F2B84B,#E8833A);color:#fff}
+.mo.gap{background:#fff;border:2px dashed #C77A00;color:#C77A00}
+.mo.rest{background:#E9EEF3;color:#8DA0B3}
 .emo{font-size:2rem;line-height:46px;display:block;height:46px}
 .stickybar{position:sticky;bottom:72px;z-index:5;padding:10px 0;display:flex;justify-content:center}
 .stickybar .btn{box-shadow:0 6px 18px rgba(0,0,0,.25);padding:14px 26px;font-size:1.05rem}
@@ -339,7 +345,7 @@ function heroArt(){const e=$("#heroArt");if(e)e.innerHTML=["butterfly-weed","pur
 /* ---------- State ---------- */
 const blank=()=>({v:1,name:"Neighbor "+Math.floor(100+Math.random()*900),zip:"",sun:"",poll:[],plants:[],step:1,planDone:false,
   pts:0,ledger:[],checkedIn:false,pin:null,sightings:[],photoCount:0,showPin:true,named:false,comments:[],planted:[],plantedNote:"",loc:null,invited:[],invitedBy:null,invitedByName:"",gapHint:"",winter:[]});
-let wsOnly=false, S=blank(), streetDraft="", locNote=null, friendsJoined=0, inviteOpen="", photos=[], players=[], nearby=[], gallery=[], galLoaded=false, boardScope="near", photoPub=true, maps={}, lview={}, photoCache={}, reported={}, nearUnsub=null, nearKey="", uid=null, db=null, mode="local", tab="plan", vs=1, pend=null, noteDraft="", cDraft="", cShare=false, msg="";
+let authMod=null, authObj=null, authUser=null, gate=false, authMode="create", authMsg="", authName="", authBusy=false, wsOnly=false, S=blank(), streetDraft="", locNote=null, friendsJoined=0, inviteOpen="", photos=[], players=[], nearby=[], gallery=[], galLoaded=false, boardScope="near", photoPub=true, maps={}, lview={}, photoCache={}, reported={}, nearUnsub=null, nearKey="", uid=null, db=null, mode="local", tab="plan", vs=1, pend=null, noteDraft="", cDraft="", cShare=false, msg="";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today=()=>new Date().toLocaleDateString("en-CA");
@@ -386,11 +392,12 @@ function stepper(){
 function matches(p){return p.sun.includes(S.sun)&&p.att.some(a=>S.poll.includes(a))}
 function prune(){S.plants=S.plants.filter(sp=>{const p=PLANTS.find(x=>x.id===sp.id);return p&&matches(p)})}
 
+function setView(lat,lng,z){lview.lmap={lat,lng,z,zip:S.zip};lview.lmap2={lat,lng,z:Math.min(z,16),zip:S.zip};saveView()}
 function saveView(){try{localStorage.setItem("polliverse.view",JSON.stringify(lview.lmap||null))}catch(e){}}
 function locCard(){
   if(!locNote)return"";
-  return `<section class="card"><div class="note"><b>📍 Map location:</b> ${locNote.ok?`We will open your map near <b>${esc(locNote.name)}</b>${locNote.miles>40?` (about ${locNote.miles} miles from ZIP ${esc(S.zip)}, so check that is what you meant)`:""}.`:"We could not find that street, so your map will open on your ZIP code area. You can search again on the Corridor tab."}
-  <div class="row" style="margin-top:8px">${locNote.ok?`<button class="btn ghost" data-act="tab" data-t="map">Show on map</button>`:""}<button class="btn ghost" data-act="chzip">Change</button><button class="btn ghost" data-act="locok">OK</button></div></div></section>`;
+  return `<section class="card"><div class="note"><b>📍 Map location:</b> ${locNote.ok?`Your live corridor map is now centered on <b>${esc(locNote.name)}</b>${locNote.miles>40?` (about ${locNote.miles} miles from ZIP ${esc(S.zip)}, so check that is what you meant)`:""}.`:"We could not find that street, so the map stays on your ZIP area. Try the street with its town, like Oak St, Apex."}
+  <div class="row" style="margin-top:8px"><button class="btn ghost" data-act="chzip">Change</button><button class="btn ghost" data-act="locok">OK</button></div></div></section>`;
 }
 function planView(){
   if(S.planDone&&vs>=6)return donePlan();
@@ -400,8 +407,8 @@ function planView(){
     <section class="card"><h2>Welcome to PolliVerse</h2>
     <p class="muted">Nickname + NC ZIP code. That is all.</p>
     <form id="zipForm" style="display:flex;flex-direction:column;gap:8px">
-    <label class="small muted" for="nick1">Nickname (shown on the leaderboard, not your real name)</label>
-    <input type="text" id="nick1" maxlength="20" autocomplete="off" placeholder="BeeBuddy" value="${S.named?esc(S.name):""}">
+    ${hasAcct()?"":`<label class="small muted" for="nick1">Nickname (not your real name)</label>
+    <input type="text" id="nick1" maxlength="20" autocomplete="off" placeholder="BeeBuddy" value="${S.named?esc(S.name):""}">`}
     <label class="small muted" for="zip">ZIP code</label>
     <input class="zip" id="zip" type="text" inputmode="numeric" maxlength="5" autocomplete="postal-code" placeholder="27601" value="${esc(S.zip)}">
     <label class="small muted" for="street">Street or place name (optional)</label>
@@ -426,7 +433,7 @@ function planView(){
     <p class="muted">${list.length} plants. Tap <b>Select</b>, then <b>Continue</b>.</p>
     ${isWinter()?`<div class="row"><button class="btn ${wsOnly?"":"ghost"}" data-act="winterPlants">❄️ Start indoors now</button><button class="btn ${wsOnly?"ghost":""}" data-act="wsall">All plants</button></div>`:""}
     ${regionNote()?`<div class="note small"><b>Heads up:</b> ${esc(regionNote())} Check with your <a href="https://plants.ces.ncsu.edu/" target="_blank" rel="noopener">NC State Extension Plant Toolbox</a> or your county Extension office.</div>`:""}
-    </section>`;
+    </section>`+bloomCard();
     h+=list.map(({p})=>plantCard(p)).join("");
     h+=`<div class="stickybar"><button class="btn" data-act="toBuy" ${S.plants.length?"":"disabled"}>${S.plants.length?"Continue ("+S.plants.length+" selected) →":"Select a plant to continue"}</button></div>`;
   }else if(vs===5){
@@ -436,6 +443,22 @@ function planView(){
 }
 
 
+
+/* ---------- Bloom chain: gaps in TIME, not just space ---------- */
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function bloomMonths(p){const m=(p.bloom||"").match(/([A-Z][a-z]{2}) to ([A-Z][a-z]{2})/);if(!m)return[];let a=MON.indexOf(m[1]),b=MON.indexOf(m[2]),r=[];for(let i=a;;i=(i+1)%12){r.push(i);if(i===b)break}return r}
+function bloomCard(){
+  const sel=S.plants.map(sp=>PLANTS.find(x=>x.id===sp.id)).filter(Boolean),cov=new Set();sel.forEach(p=>bloomMonths(p).forEach(i=>cov.add(i)));
+  const season=[3,4,5,6,7,8,9,10],have=season.filter(i=>cov.has(i)).length,miss=season.filter(i=>!cov.has(i));
+  let tip="";
+  if(sel.length&&miss.length){const best=PLANTS.filter(p=>p.sun.includes(S.sun||"full")&&!S.plants.some(x=>x.id===p.id)).map(p=>({p,k:bloomMonths(p).filter(i=>miss.includes(i)).length})).sort((a,b)=>b.k-a.k)[0];
+    if(best&&best.k)tip=`Add <b>${esc(best.p.n)}</b> to fill ${miss.filter(i=>bloomMonths(best.p).includes(i)).map(i=>MON[i]).join(", ")}.`}
+  else if(sel.length)tip="Blooms all season. 🎉";
+  return `<section class="card bloomcard"><div class="eyebrow">🌸 Bloom chain</div>
+  <h2>${sel.length?have+" of 8 months fed":"Food for every month"}</h2>
+  <div class="months">${MON.map((m,i)=>`<span class="mo ${cov.has(i)?"on":season.includes(i)?"gap":"rest"}">${m[0]}<small>${m}</small></span>`).join("")}</div>
+  <p class="small muted">${sel.length?tip:"Pick plants to see when pollinators get fed."} <span class="muted">Dec–Mar: bees rest. Leave stems!</span></p></section>`;
+}
 const WTASKS=[["leaves","🍂","Leave leaves and stems","Many bees overwinter inside them"],["hotel","🏠","Make a bee hotel","Drill holes in untreated wood"],["jug","🥛","Winter-sow a seed jug","Cold weather wakes native seeds"],["pledge","📅","Pledge a spring spot","Pick where it will go"]];
 const isWinter=()=>{const m=new Date().getMonth();return m>=10||m<=1};
 function winterCard(){
@@ -477,8 +500,12 @@ function buyView(){
       <div class="row"><span class="small muted">about ${Math.round(s.d)} mi</span>
       <a class="small" target="_blank" rel="noopener" href="https://www.google.com/maps/search/${encodeURIComponent(s.n+" "+s.town+" NC")}">Map</a></div></div>`).join("")}
     <div class="row"><a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/search/${q}">Search more near ${S.zip}</a>
-    <a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="https://ncwildflower.org">NC Native Plant Society</a></div>
+    </div>
     <p class="small muted">Distances are straight-line from the center of ${esc(z.n)}. Call ahead to check they stock your plants.</p></section>
+    <section class="card"><h3>📚 Want to learn more?</h3>
+    <p class="small muted">Free research sources for curious minds.</p>
+    <div class="row"><a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="https://plants.ces.ncsu.edu/">NC State Plant Toolbox</a>
+    <a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="https://ncwildflower.org">NC Native Plant Society</a></div></section>
     <section class="card"><h3>Come back after you plant</h3>
     <p>Save your plan, plant your garden, then open <b>My Garden</b> to earn points.</p>
     <div class="rules"><b>+10</b><span>Come back and tell us you planted</span><b>+30</b><span>Pin where you planted</span>
@@ -492,6 +519,78 @@ function donePlan(){
   <div class="row"><button class="btn" data-act="tab" data-t="garden">Open My Garden</button><button class="btn ghost" data-act="edit">Edit my plan</button></div></section>`;
 }
 
+
+/* ---------- Names: unique user names with a passcode ---------- */
+const NAME_RE=/^[A-Za-z0-9_.-]{3,20}$/;
+const mailOf=n=>n.toLowerCase()+"@polliverse.app";
+const hasAcct=()=>!!(authUser&&!authUser.isAnonymous);
+function authErr(e){
+  const c=(e&&e.code)||"";
+  if(c==="auth/email-already-in-use"||c==="auth/credential-already-in-use")return"That name is already taken. Try another one, or sign in if it is yours.";
+  if(c==="auth/weak-password")return"Passcode needs at least 6 characters.";
+  if(c==="auth/operation-not-allowed")return"Names are not switched on yet. The team needs to enable Email/Password in Firebase.";
+  if(c==="auth/invalid-credential"||c==="auth/wrong-password"||c==="auth/user-not-found"||c==="auth/invalid-login-credentials")return"That name and passcode do not match.";
+  if(c==="auth/too-many-requests")return"Too many tries. Wait a minute and try again.";
+  if(c==="auth/network-request-failed")return"No connection. Check your internet and try again.";
+  return"Something went wrong. Please try again.";
+}
+function authView(){
+  const c=authMode==="create";
+  return `<section class="card homehero"><div class="eyebrow">Welcome</div><h1>Pick your<br>PolliVerse name</h1>
+    <p>Everyone in your home can have their own.</p></section>
+  <section class="card"><div class="seg" role="group" aria-label="Create or sign in" style="margin-bottom:12px">
+    <button data-act="authmode" data-v="create" aria-pressed="${c}">New name</button><button data-act="authmode" data-v="signin" aria-pressed="${!c}">I have a name</button></div>
+  <form id="authForm" style="display:flex;flex-direction:column;gap:8px" data-m="${authMode}">
+    <label class="small muted" for="aName">${c?"Choose a user name":"Your user name"}</label>
+    <input type="text" id="aName" maxlength="20" autocomplete="username" autocapitalize="none" placeholder="BeeBuddy" value="${esc(authName)}">
+    <label class="small muted" for="aPass">Passcode (6 or more)</label>
+    <input type="password" id="aPass" maxlength="40" autocomplete="${c?"new-password":"current-password"}">
+    <div class="row"><button class="btn" type="submit" ${authBusy?"disabled":""}>${authBusy?"One moment...":c?"Create my name":"Sign in"}</button></div>
+    <p class="err" role="status">${esc(authMsg)}</p>
+    <p class="small muted">${c?"Letters, numbers, . _ - only. Each name is unique. No email needed. Write your passcode down: we cannot reset it.":"Use the name and passcode you picked. Works on any phone."}</p>
+  </form></section>`;
+}
+function acctCard(){
+  if(hasAcct())return `<section class="card"><h3>👤 ${esc(S.name)}</h3><p class="small muted">Signed in. Sharing this phone? Each person can use their own name.</p>
+    <div class="row"><button class="btn ghost" data-act="switchuser">Switch user</button></div></section>`;
+  if(authUser&&authUser.isAnonymous)return `<section class="card"><h3>🔑 Claim your user name</h3><p class="small muted">Keep your points and sign back in on any phone.</p>
+    <form id="claimForm" style="display:flex;flex-direction:column;gap:8px">
+    <input type="text" id="cName" maxlength="20" autocapitalize="none" autocomplete="username" aria-label="User name" value="${esc(S.name.replace(/[^A-Za-z0-9_.-]/g,""))}">
+    <input type="password" id="cPass" maxlength="40" autocomplete="new-password" aria-label="Passcode, 6 or more" placeholder="Passcode (6 or more)">
+    <div class="row"><button class="btn" type="submit">Claim my name</button><button class="btn ghost" type="button" data-act="switchuser">Someone else</button></div>
+    <p class="err" role="status">${esc(authMsg)}</p></form></section>`;
+  return `<section class="card"><h3>Your name on the leaderboard</h3><div class="row">
+    <input type="text" id="nick" maxlength="20" value="${esc(S.name)}" aria-label="Display name" style="flex:1">
+    <button class="btn ghost" data-act="rename">Save name</button></div></section>`;
+}
+async function authSubmit(form){
+  const name=($("#"+(form.id==="claimForm"?"cName":"aName")).value||"").trim(),pass=$("#"+(form.id==="claimForm"?"cPass":"aPass")).value||"";
+  authName=name;
+  if(!NAME_RE.test(name)){authMsg="Name: 3 to 20 letters, numbers, . _ or -";render();return}
+  if(pass.length<6){authMsg="Passcode needs at least 6 characters.";render();return}
+  authBusy=true;authMsg="";render();
+  try{
+    if(form.id==="claimForm"){
+      const cred=authMod.EmailAuthProvider.credential(mailOf(name),pass);
+      const r=await authMod.linkWithCredential(authObj.currentUser,cred);
+      await authMod.updateProfile(r.user,{displayName:name});authUser=r.user;
+      S.name=name;S.named=true;msg="Your name is saved. You can sign in with it on any phone.";authBusy=false;save();render();return}
+    if(form.dataset.m==="create"){
+      const r=await authMod.createUserWithEmailAndPassword(authObj,mailOf(name),pass);
+      await authMod.updateProfile(r.user,{displayName:name});
+      S.name=name;S.named=true;lsSet();location.reload();return}
+    await authMod.signInWithEmailAndPassword(authObj,mailOf(name),pass);
+    try{localStorage.removeItem(KEY);localStorage.removeItem("polliverse.view")}catch(e){}
+    location.reload();
+  }catch(e){authBusy=false;authMsg=authErr(e);render()}
+}
+async function switchUser(){
+  try{flush()}catch(e){}
+  await new Promise(r=>setTimeout(r,700));
+  try{if(authMod&&authObj)await authMod.signOut(authObj)}catch(e){}
+  try{localStorage.removeItem(KEY);localStorage.removeItem("polliverse.view")}catch(e){}
+  location.reload();
+}
 /* ---------- My Garden ---------- */
 let photoOk=false;
 const PHOTO_RULE="Only photograph your plants: the container or the patch of ground where you planted. Please do not include people, faces, children, pets, house numbers, license plates or street signs.";
@@ -505,10 +604,7 @@ function pinNeeds(){
   return n;
 }
 function gardenView(){
-  let h=`<section class="card"><h3>Your name on the leaderboard</h3><div class="row">
-    <input type="text" id="nick" maxlength="20" value="${esc(S.name)}" aria-label="Display name" style="flex:1">
-    <button class="btn ghost" data-act="rename">Save name</button></div>
-    <p class="small muted">Use a nickname. Real names and addresses are never shown.</p></section>`;
+  let h=acctCard();
   if(!S.planDone){
     return h+`<section class="card"><h2>Finish your plan first</h2><p class="muted">Pick your sun, pollinators, and plants. Then come back here after planting.</p>
     <div class="row"><button class="btn" data-act="tab" data-t="plan">Go to Plan</button></div></section>`}
@@ -598,7 +694,7 @@ function renderBottom(){
   if(tab==="map"||!S.zip){el.innerHTML="";return}
   const jp=jpMode(),st=liveStats(),gp=gaps(pins(jp,true));
   el.innerHTML=`<section class="card"><div class="eyebrow">Live corridor</div><h2>${jp?"Jordan Pointe corridor map":"Corridor map: "+esc(Z().n)}</h2>
-  <p class="muted">Every dot is a yard a neighbor has pinned. Green lines link yards close enough for pollinators to hop between. Dashed lines are gaps. A new planting near a ring would close that gap.</p>
+  <p class="muted">Green = linked yards. Dashed = gaps to fill.</p>
   ${jp?`<canvas id="map2" style="aspect-ratio:${JP.w}/${JP.h};cursor:default" role="img" aria-label="Corridor map showing pinned yards, links and gaps"></canvas>`:`<div id="lmap2" role="application" aria-label="Street map showing pinned yards, links and gaps"></div>`}
   <div class="row small" style="gap:14px"><span><i class="dot" style="background:var(--bloom)"></i>You</span><span><i class="dot" style="background:var(--green)"></i>Neighbor</span><span><i class="ln"></i>Linked</span><span><i class="ln gap"></i>Gap</span></div>
   <p><b>${st.pinned}</b> ${st.pinned===1?"yard":"yards"} pinned, <b>${st.linked}</b> linked, <b>${st.gaps}</b> ${st.gaps===1?"gap":"gaps"}.</p>
@@ -620,7 +716,7 @@ function showTip(id,x,y){
 function posTip(x,y){const t=$("#tip"),w=t.offsetWidth||200,h=t.offsetHeight||160;t.style.left=Math.max(8,Math.min(innerWidth-w-8,x+14))+"px";t.style.top=Math.max(8,Math.min(innerHeight-h-8,y-h-10))+"px"}
 function hideTip(){const t=$("#tip");if(t)t.style.display="none"}
 function flyTo(lat,lng,note){
-  lview.lmap={lat,lng,z:18,zip:S.zip};saveView();msg=note||"";render();
+  setView(lat,lng,18);msg=note||"";render();
 }
 // Looks a street or place up with OpenStreetMap. Tries the person's ZIP first, then all of North Carolina,
 // because a trail or town far from the ZIP will not match a query that includes the wrong ZIP code.
@@ -714,7 +810,7 @@ function mapView(){
       :near!==undefined?`Your yard stands alone. The nearest pin is about ${Math.round(near*3.281)} ft away. Plants between you and it would close the gap.`
       :"You are the first pin here. Invite neighbors to start a corridor."}
   return `<section class="card"><h2>${jp?"Jordan Pointe corridor map":"Corridor map: "+esc(Z().n)}</h2>
-  <p class="muted">Each dot is a yard. Lines show yards within ${LINK_M} m (about 800 ft), close enough for pollinators to hop between. Gaps are where new plantings help most.</p>
+  <p class="muted">Each dot is a yard. Gaps are where one new planting helps most.</p>
   ${(!jp)?`<div class="note small"><b>Find your street:</b> type it or tap <b>Use my location</b>, then ${canPin()?"tap where you planted.":"zoom in. Pins need plants and a photo."}</div>
   <form id="findForm" class="row" style="gap:8px"><input type="text" id="addr" placeholder="Street or place name (not saved)" aria-label="Street or place name" style="flex:1;min-width:150px"><button class="btn ghost" type="submit">Find</button><button class="btn ghost" type="button" data-act="locate">Use my location</button></form>
   ${canPin()?"":`<p class="err" role="status">${esc(msg)}</p>`}`:""}
@@ -769,6 +865,7 @@ function drawMap(id="map",jp=jpMode()){
 
 /* ---------- Rendering + events ---------- */
 function render(){
+  if(gate){$("#view").innerHTML=authView();$("#bottom")&&($("#bottom").innerHTML="");head();return}
   document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab));
   $("#view").innerHTML={home:homeView,plan:planView,garden:gardenView,board:boardView,map:mapView,talk:talkView,pics:picsView}[tab]();
   head();foot();heroArt();if(tab==="map"){if(jpMode())drawMap();else drawLeaflet("lmap",true)}renderBottom();
@@ -789,6 +886,7 @@ document.querySelector("nav").addEventListener("click",e=>{const b=e.target.clos
 
 $("#view").addEventListener("submit",async e=>{
   e.preventDefault();
+  if(e.target.id==="authForm"||e.target.id==="claimForm"){authSubmit(e.target);return}
   if(e.target.id==="findForm"){const q=($("#addr").value||"").trim();if(q.length<3){msg="Type your street name first.";render();return}findStreet(q);return}
   if(e.target.id==="talkForm"){
     const t=($("#cText").value||"").trim().slice(0,500),k=$("#cKind").value;
@@ -798,7 +896,7 @@ $("#view").addEventListener("submit",async e=>{
     S.comments=[{id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),kind:k,text:t,ts:Date.now(),sent:false,share:!!($("#cShare")&&$("#cShare").checked)},...(S.comments||[])].slice(0,10);
     cDraft="";cShare=false;msg="Thank you! Your comment was sent to the Tech Tridents.";save();render();return}
   if(e.target.id==="zipForm"){
-    const changing=S.planDone&&!!S.zip,z=$("#zip").value.trim(),n=($("#nick1").value||"").trim().slice(0,20);streetDraft=($("#street")&&$("#street").value||"").trim().slice(0,60);
+    const changing=S.planDone&&!!S.zip,z=$("#zip").value.trim(),n=hasAcct()?S.name:(($("#nick1")||{}).value||"").trim().slice(0,20);streetDraft=($("#street")&&$("#street").value||"").trim().slice(0,60);
     if(!n){msg="Pick a nickname. Please do not use your real name.";render();return}
     S.name=n;S.named=true;
     if(!NC_ZIP(z)){msg="Please enter a North Carolina ZIP code (it starts with 27 or 28).";render();return}
@@ -809,7 +907,7 @@ $("#view").addEventListener("submit",async e=>{
     if(S.gapHint){const gh=S.gapHint.split(",").map(Number);lview.lmap={lat:gh[0],lng:gh[1],z:16,zip:S.zip}}
     locNote=null;
     if(streetDraft.length>=3){const c=await geocodeStreet(streetDraft),zc=Z();
-      if(c){lview.lmap={lat:c.lat,lng:c.lng,z:17,zip:S.zip};saveView();locNote={ok:true,name:c.name,miles:Math.round(hav(zc.lat,zc.lng,c.lat,c.lng))}}
+      if(c){setView(c.lat,c.lng,17);locNote={ok:true,name:c.name,miles:Math.round(hav(zc.lat,zc.lng,c.lat,c.lng))}}
       else locNote={ok:false};
       streetDraft=""}
     if(S.step<2)S.step=2;vs=Math.max(vs,2);if(vs===1)vs=2;msg="";
@@ -840,6 +938,8 @@ $("#view").addEventListener("click",e=>{
   else if(a==="toBuy"){if(S.step<5)S.step=5;vs=5;save();render();scrollTo(0,0)}
   else if(a==="finish"){S.planDone=true;vs=6;save();render();scrollTo(0,0)}
   else if(a==="edit"){S.planDone=false;vs=4;save();render()}
+  else if(a==="authmode"){authMode=v;authMsg="";render()}
+  else if(a==="switchuser"){switchUser()}
   else if(a==="rename"){const n=$("#nick").value.trim().slice(0,20);if(n){S.name=n;msg="Name saved.";save();render()}}
   else if(a==="delphoto"){delPhoto(id)}
   else if(a==="scope"){boardScope=v;render()}
@@ -916,16 +1016,15 @@ function homeView(){
   const left=missions.filter(m=>!m[0]).length;
   return `<section class="card homehero"><div class="eyebrow">Your little corner of nature</div>
     <h1>Small yards,<br>big flutter.</h1>
-    <p>Grow something beautiful, help pollinators, and connect your yard to a neighborhood corridor.</p>
+    <p>Plant. Pin. Connect.</p>
     <div class="row"><button class="btn" data-act="tab" data-t="${S.planDone?"garden":"plan"}">${S.planDone?"Open My Garden":"Explore your plan"} &rarr;</button></div></section>
   ${isWinter()?winterCard():""}
+  ${S.plants.length?bloomCard():""}
   <section class="card"><h2>✨ Explore PolliVerse</h2>
     <div class="etiles">${tiles.map(t=>`<button class="etile" data-act="tab" data-t="${t[0]}"><span class="em" aria-hidden="true">${t[1]}</span><b>${t[2]}</b><span>${esc(t[3])}</span></button>`).join("")}</div></section>
-  <section class="card"><h2>📍 Your location</h2>
-    <p class="muted small">ZIP code <b>${esc(S.zip||"not set")}</b>${S.loc&&S.loc.n?" ("+esc(S.loc.n)+")":""}. Your street name is optional and never saved.</p>
-    <div class="row"><button class="btn ghost" data-act="chzip">Change ZIP code or street</button><button class="btn ghost" data-act="tab" data-t="map">Find my street on the map</button></div></section>
+  <section class="card"><div class="row" style="justify-content:space-between;align-items:center"><span>📍 <b>${esc(S.zip||"No ZIP")}</b>${S.loc&&S.loc.n?" · "+esc(S.loc.n):""}</span><span class="row"><button class="btn ghost" data-act="chzip">Change</button><button class="btn ghost" data-act="tab" data-t="map">Find street</button></span></div></section>
   <section class="card"><h2>🌱 Your next steps</h2>
-    <p class="muted small">${left?left+" to go. Each one earns points.":"You did them all. Thank you for helping the pollinators!"}</p>
+    <p class="muted small">${left?left+" to go. +points each.":"All done. Thank you! 🐝"}</p>
     <ul class="miss">${missions.map(m=>`<li class="${m[0]?"done":""}"><span class="em" aria-hidden="true">${m[1]}</span><div class="tx"><b>${m[2]}</b><small>${m[3]}</small></div>${m[0]?'<span class="ck" aria-label="Done">&#10003;</span>':`<button class="btn ghost" style="padding:8px 16px" data-act="tab" data-t="${m[4]}">Go</button>`}</li>`).join("")}</ul></section>`;
 }
 
@@ -1011,7 +1110,7 @@ function migratePin(){if(S.pin&&S.pin.map==="jp"){S.pin=null;S.pinned=true;lsSet
 (function start(){
   const l=lsGet();if(l&&l.S){S={...blank(),...l.S};photos=l.photos||[]}
   migratePin();
-  try{const v=JSON.parse(localStorage.getItem("polliverse.view")||"null");if(v&&v.zip===S.zip)lview.lmap=v}catch(e){}
+  try{const v=JSON.parse(localStorage.getItem("polliverse.view")||"null");if(v&&v.zip===S.zip){lview.lmap=v;lview.lmap2={...v,z:Math.min(v.z,16)}}}catch(e){}
   try{const q=new URLSearchParams(location.search),inv=q.get("inv"),n=q.get("n"),g=q.get("g");
     if(inv&&/^[A-Za-z0-9]{6,40}$/.test(inv)&&!S.invitedBy){S.invitedBy=inv;S.invitedByName=(n||"").replace(/[^\w .'-]/g,"").slice(0,20);
       if(g&&/^-?\d{1,2}\.\d+,-?\d{1,3}\.\d+$/.test(g))S.gapHint=g;lsSet()}
@@ -1024,11 +1123,19 @@ function migratePin(){if(S.pin&&S.pin.map==="jp"){S.pin=null;S.pinned=true;lsSet
       const [app,auth,fs]=await Promise.all([import(FB+"firebase-app.js"),import(FB+"firebase-auth.js"),import(FB+"firebase-firestore.js")]);
       const a=app.initializeApp(firebaseConfig);
       fsDb=fs.getFirestore(a);fb=fs;
-      uid=(await auth.signInAnonymously(auth.getAuth(a))).user.uid;
-    }catch(e){fb=null;fsDb=null;uid=null;db=null;return}
+      authMod=auth;authObj=auth.getAuth(a);
+      try{await authObj.authStateReady()}catch(e){}
+      if(!authObj.currentUser){
+        // Anyone new, or who just switched user, picks a name first. Quietly fall back to local mode if sign-in is not set up.
+        gate=true;render();
+      }else authUser=authObj.currentUser;
+      if(gate){ await new Promise(()=>{}) }
+      uid=authUser.uid;
+    }catch(e){fb=null;fsDb=null;uid=null;db=null;gate=false;render();return}
     db=true;mode="shared";
     try{const ps=await fb.getDoc(fb.doc(fsDb,"users/"+uid));
       if(ps.exists()){S={...blank(),...ps.data()};migratePin();vs=Math.min(S.step,5);if(S.planDone)vs=6}}catch(e){}
+    if(hasAcct()&&authUser.displayName){S.name=authUser.displayName;S.named=true}
     try{const ph=await fb.getDocs(fb.query(fb.collection(fsDb,"photos"),fb.where("uid","==",uid),fb.limit(6)));
       const have=new Set(photos.map(p=>p.id));
       ph.docs.forEach(d=>{if(!have.has(d.id))photos.push({id:d.id,...d.data(),t:null})});
