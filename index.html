@@ -191,6 +191,11 @@ nav button[aria-selected="true"]{background:var(--soft);color:var(--green)}
 .rimg>svg{width:100%;height:100%}
 .tile .rimg.ico{width:54px;height:46px;margin-bottom:4px;border-radius:10px}
 .heroart .rimg{border-radius:14px;border:2px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.18)}
+.chips2{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 4px}
+.chip2{border:2px solid var(--line);background:var(--bg);border-radius:14px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+.chip2 b{font-family:var(--display);font-size:1.6rem;line-height:1}
+.chip2 span{font-size:.78rem;color:var(--muted,#666)}
+.chip2.on{border-color:var(--green);background:var(--soft)}
 .months{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin:10px 0}
 .mo{border-radius:10px;text-align:center;padding:8px 0 4px;font-weight:700;font-size:1rem;display:flex;flex-direction:column;align-items:center}
 .mo small{font-size:.55rem;font-weight:500;opacity:.8}
@@ -372,7 +377,7 @@ function heroArt(){const e=$("#heroArt");if(e)e.innerHTML=["butterfly-weed","pur
 /* ---------- State ---------- */
 const blank=()=>({v:1,name:"Neighbor "+Math.floor(100+Math.random()*900),zip:"",sun:"",poll:[],plants:[],step:1,planDone:false,
   pts:0,ledger:[],checkedIn:false,pin:null,sightings:[],photoCount:0,showPin:true,named:false,comments:[],planted:[],plantedNote:"",loc:null,invited:[],invitedBy:null,invitedByName:"",gapHint:"",winter:[]});
-let lastErr="", tErr="", authMod=null, authObj=null, authUser=null, gate=false, authMode="create", authMsg="", authName="", authBusy=false, wsOnly=false, S=blank(), streetDraft="", locNote=null, friendsJoined=0, inviteOpen="", photos=[], players=[], nearby=[], gallery=[], galLoaded=false, boardScope="near", photoPub=true, maps={}, lview={}, photoCache={}, reported={}, nearUnsub=null, nearKey="", uid=null, db=null, mode="local", tab="plan", vs=1, pend=null, noteDraft="", cDraft="", cShare=false, msg="";
+let mapFocus="all", mapFit=false, lastErr="", tErr="", authMod=null, authObj=null, authUser=null, gate=false, authMode="create", authMsg="", authName="", authBusy=false, wsOnly=false, S=blank(), streetDraft="", locNote=null, friendsJoined=0, inviteOpen="", photos=[], players=[], nearby=[], gallery=[], galLoaded=false, boardScope="near", photoPub=true, maps={}, lview={}, photoCache={}, reported={}, nearUnsub=null, nearKey="", uid=null, db=null, mode="local", tab="plan", vs=1, pend=null, noteDraft="", cDraft="", cShare=false, msg="";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today=()=>new Date().toLocaleDateString("en-CA");
@@ -776,8 +781,8 @@ function renderBottom(){
   ${jp?`<canvas id="map2" style="aspect-ratio:${JP.w}/${JP.h};cursor:default" role="img" aria-label="Corridor map showing pinned yards, links and gaps"></canvas>`:`<div id="lmap2" role="application" aria-label="Street map showing pinned yards, links and gaps"></div>`}
   <div class="row small" style="gap:14px"><span><i class="dot" style="background:var(--bloom)"></i>You</span><span><i class="dot" style="background:var(--green)"></i>Neighbor</span><span><i class="ln"></i>Linked</span><span><i class="ln gap"></i>Gap</span></div>
   ${(!jp&&S.pin&&S.pin.lat!==undefined)?`<div class="row"><button class="btn ghost" data-act="myyard">📍 Go to my yard</button></div>`:""}
-  <p><b>${st.pinned}</b> ${st.pinned===1?"yard":"yards"} pinned, <b>${st.linked}</b> linked, <b>${st.gaps}</b> ${st.gaps===1?"gap":"gaps"}.</p>
-  ${gp.length?`<ul class="plain">${gp.slice(0,3).map((g,i)=>`<li><b>Gap:</b> about ${Math.round(g.d*3.281)} ft between two groups of yards. <button class="btn ghost" style="padding:2px 10px;font-size:.8rem" data-act="invgap" data-i="${i}">Invite someone near this gap</button>${inviteOpen==="g"+i?inviteBox({k:"gap",g:gapLL(g)}):""}</li>`).join("")}</ul>`:`<p class="small muted">${st.pinned?"No gaps to close between the yards shown.":"No pins yet. Plant, then drop your pin to start the corridor."}</p>`}</section>`;
+  ${statChips(st)}
+  ${gp.length?`<ul class="plain">${gp.slice(0,3).map((g,i)=>`<li><b>Gap:</b> about ${Math.round(g.d*3.281)} ft between two groups of yards. <button class="btn ghost" style="padding:2px 10px;font-size:.8rem" data-act="gapzoom" data-i="${i}">Show</button> <button class="btn ghost" style="padding:2px 10px;font-size:.8rem" data-act="invgap" data-i="${i}">Invite someone near this gap</button>${inviteOpen==="g"+i?inviteBox({k:"gap",g:gapLL(g)}):""}</li>`).join("")}</ul>`:`<p class="small muted">${st.pinned?"No gaps to close between the yards shown.":"No pins yet. Plant, then drop your pin to start the corridor."}</p>`}</section>`;
   if(jp)drawMap("map2",true);else drawLeaflet("lmap2",false);
 }
 
@@ -840,14 +845,25 @@ function drawLeaflet(id,interactive){
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap contributors"}).addTo(map);
   map.on("moveend",()=>{const c=map.getCenter();lview[id]={lat:c.lat,lng:c.lng,z:map.getZoom(),zip:S.zip}});
   const ps=pins(false,id==="lmap2"),css=getComputedStyle(document.documentElement),gr=css.getPropertyValue("--green").trim()||"#2F6B3C",bl=css.getPropertyValue("--bloom").trim()||"#A23E7A";
-  ps.forEach((a,i)=>ps.forEach((b,j)=>{if(j>i&&Math.hypot(a.x-b.x,a.y-b.y)<LINK_M)L.polyline([[a.lat,a.lng],[b.lat,b.lng]],{color:gr,weight:4,opacity:.9}).addTo(map)}));
-  gaps(ps).forEach(q=>{
-    L.polyline([[q.a.lat,q.a.lng],[q.b.lat,q.b.lng]],{color:"#C77A00",weight:4,dashArray:"7 7"}).addTo(map);
-    L.circleMarker([g.lat0+q.y/g.ky,g.lng0+q.x/g.kx],{radius:11,color:"#C77A00",weight:3,fillColor:"#fff",fillOpacity:.75}).addTo(map).bindTooltip("Gap "+Math.round(q.d*3.281)+" ft",{permanent:true,direction:"right",offset:[8,0]})});
-  ps.forEach(p=>{
-    const m=L.circleMarker([p.lat,p.lng],{radius:p.me?10:8,color:"#fff",weight:2.5,fillColor:p.me?bl:gr,fillOpacity:1}).addTo(map);
+  const F=mapFocus,deg=ps.map((a,i)=>ps.filter((b,j)=>j!==i&&Math.hypot(a.x-b.x,a.y-b.y)<LINK_M).length),gp=gaps(ps),gapPts=new Set();
+  gp.forEach(q=>{ps.forEach((p,i)=>{if(p===q.a||p===q.b)gapPts.add(i)})});
+  ps.forEach((a,i)=>ps.forEach((b,j)=>{if(j>i&&Math.hypot(a.x-b.x,a.y-b.y)<LINK_M)L.polyline([[a.lat,a.lng],[b.lat,b.lng]],{color:gr,weight:F==="linked"?6:4,opacity:F==="gaps"?.2:.9}).addTo(map)}));
+  gp.forEach(q=>{
+    L.polyline([[q.a.lat,q.a.lng],[q.b.lat,q.b.lng]],{color:"#C77A00",weight:F==="gaps"?6:4,dashArray:"7 7",opacity:F==="linked"?.25:1}).addTo(map);
+    const ring=L.circleMarker([g.lat0+q.y/g.ky,g.lng0+q.x/g.kx],{radius:F==="gaps"?15:11,color:"#C77A00",weight:3,fillColor:"#fff",fillOpacity:.75}).addTo(map);
+    ring.bindTooltip("Gap "+Math.round(q.d*3.281)+" ft",{permanent:true,direction:"right",offset:[8,0]});
+    ring.bindPopup("<b>Gap: about "+Math.round(q.d*3.281)+" ft</b><br>A new planting here would link two groups of yards.")});
+  ps.forEach((p,i)=>{
+    const dim=(F==="linked"&&deg[i]===0)||(F==="gaps"&&!gapPts.has(i));
+    const m=L.circleMarker([p.lat,p.lng],{radius:p.me?10:(F==="linked"&&deg[i]>0)||(F==="gaps"&&gapPts.has(i))?11:8,color:"#fff",weight:2.5,fillColor:p.me?bl:gr,fillOpacity:dim?.25:1}).addTo(map);
+    const near=ps.filter((b,j)=>j!==i).map(b=>Math.hypot(p.x-b.x,p.y-b.y)).sort((a,b)=>a-b)[0];
+    m.bindPopup("<b>"+(p.me?"Your yard":"A neighbor's yard")+"</b><br>"+(deg[i]>0?"Linked to "+deg[i]+" neighbor"+(deg[i]>1?"s":"")+".":near!==undefined?"Not linked yet. Nearest pin is about "+Math.round(near*3.281)+" ft away.":"First pin here."));
     if(p.photo){const open=ev=>showTip(p.photo,ev.originalEvent.clientX,ev.originalEvent.clientY);
       m.on("mouseover",open);m.on("click",open);m.on("mouseout",hideTip)}});
+  if(mapFit){
+    const pts=F==="linked"?ps.filter((p,i)=>deg[i]>0):F==="gaps"?[...gapPts].map(i=>ps[i]):ps;
+    if(pts.length&&map.fitBounds)map.fitBounds(pts.map(p=>[p.lat,p.lng]),{padding:[40,40],maxZoom:17});
+    mapFit=false}
   if(interactive)map.on("click",ev=>{
     if(!canPin())return;
     pend={lat:ev.latlng.lat,lng:ev.latlng.lng};msg="";render()});
@@ -879,6 +895,10 @@ function pins(jp=jpMode(),bottom=false){
   const m=bottom?S.pin:(pend||S.pin);if(m&&m.lat!==undefined)out.push({x:(m.lng-g.lng0)*g.kx,y:(m.lat-g.lat0)*g.ky,lat:m.lat,lng:m.lng,me:true,photo:S.showPin!==false?myPhoto:null});
   return out;
 }
+function statChips(st){
+  const c=(k,n,l,e)=>`<button class="chip2 ${mapFocus===k?"on":""}" data-act="focus" data-v="${k}" aria-pressed="${mapFocus===k}"><b>${n}</b><span>${e} ${l}</span></button>`;
+  return `<div class="chips2">${c("all",st.pinned,st.pinned===1?"yard":"yards","📍")}${c("linked",st.linked,"linked","🔗")}${c("gaps",st.gaps,st.gaps===1?"gap":"gaps","⭕")}</div><p class="small muted">Tap a number to see them on the map. Tap any dot or ring for details.</p>`;
+}
 function mapView(){
   if(!S.zip)return `<section class="card"><h2>Corridor map</h2><div class="empty">Enter your ZIP code in Plan to see your area.</div></section>`;
   const jp=jpMode(),ps=pins(),deg=ps.map((a,i)=>ps.filter((b,j)=>j!==i&&Math.hypot(a.x-b.x,a.y-b.y)<LINK_M).length);
@@ -895,8 +915,9 @@ function mapView(){
   ${canPin()?"":`<p class="err" role="status">${esc(msg)}</p>`}`:""}
   ${jp?`<canvas id="map" style="aspect-ratio:${JP.w}/${JP.h}" role="img" aria-label="Corridor map of planted yards near ${S.zip}"></canvas>`:`<div id="lmap" role="application" aria-label="Street map of planted yards near ${S.zip}"></div>`}
   <div class="row small" style="gap:14px"><span><i class="dot" style="background:var(--bloom)"></i>You</span><span><i class="dot" style="background:var(--green)"></i>Neighbor</span><span><i class="ln"></i>Linked</span><span><i class="ln gap"></i>Gap</span></div>
-  <p><b>${ps.length}</b> ${ps.length===1?"yard":"yards"} pinned, <b>${linked}</b> linked. ${mine}</p>
-  ${gp.length?`<ul class="plain">${gp.slice(0,3).map((g,i)=>`<li><b>Gap:</b> about ${Math.round(g.d*3.281)} ft between two groups of yards. A planting near the middle (the ring on the map) would link them. <button class="btn ghost" style="padding:2px 10px;font-size:.8rem" data-act="invgap" data-i="${i}">Invite someone near this gap</button>${inviteOpen==="g"+i?inviteBox({k:"gap",g:gapLL(g)}):""}</li>`).join("")}</ul>`:(ps.length>1?`<p class="small muted">No gaps to close between the yards shown so far.</p>`:"")}
+  ${statChips({pinned:ps.length,linked,gaps:gp.length})}
+  <p>${mine}</p>
+  ${gp.length?`<ul class="plain">${gp.slice(0,3).map((g,i)=>`<li><b>Gap:</b> about ${Math.round(g.d*3.281)} ft between two groups of yards. A planting near the middle (the ring on the map) would link them. <button class="btn ghost" style="padding:2px 10px;font-size:.8rem" data-act="gapzoom" data-i="${i}">Show</button> <button class="btn ghost" style="padding:2px 10px;font-size:.8rem" data-act="invgap" data-i="${i}">Invite someone near this gap</button>${inviteOpen==="g"+i?inviteBox({k:"gap",g:gapLL(g)}):""}</li>`).join("")}</ul>`:(ps.length>1?`<p class="small muted">No gaps to close between the yards shown so far.</p>`:"")}
   ${canPin()?`<div class="row"><button class="btn" data-act="savepin" ${pend?"":"disabled"}>${S.pin?"Move my pin":"Save my pin (+30)"}</button></div>
   <p class="small muted">${jp?"After you plant, tap your lot to drop your pin, then save it.":"Zoom in, then tap the spot where you planted to drop your pin, then save it."} Tap or hover over a pin with a photo to see it.</p>
   <label class="row small" style="gap:8px"><input type="checkbox" data-act="showpin" ${S.showPin!==false?"checked":""}> Show my pin to neighbors (no name, rounded to about 35 ft)</label>
@@ -1003,7 +1024,7 @@ $("#view").addEventListener("change",e=>{
   if(e.target.id==="photoPub"){photoPub=e.target.checked;return}
   if(e.target.id==="pNote"){S.plantedNote=e.target.value.trim().slice(0,80);save();return}
   if(e.target.id==="photo"&&e.target.files[0]){if(!photoOk){msg="Please confirm the photo shows your plants outdoors first.";render();return}addPhoto(e.target.files[0]);photoOk=false}});
-$("#view").addEventListener("click",e=>{
+function onAct(e){
   const b=e.target.closest("[data-act]");if(!b||b.disabled)return;
   const a=b.dataset.act,v=b.dataset.v,id=b.dataset.id;
   if(a==="goto"){vs=+b.dataset.n;msg="";render()}
@@ -1019,6 +1040,8 @@ $("#view").addEventListener("click",e=>{
   else if(a==="toBuy"){if(S.step<5)S.step=5;vs=5;save();render();scrollTo(0,0)}
   else if(a==="finish"){S.planDone=true;vs=6;save();render();scrollTo(0,0)}
   else if(a==="edit"){S.planDone=false;vs=4;save();render()}
+  else if(a==="focus"){mapFocus=v;mapFit=true;render()}
+  else if(a==="gapzoom"){const gp=gaps(pins(jpMode(),true))[+b.dataset.i];if(gp){const k=gapLL(gp);setView(k.lat,k.lng,17);mapFocus="gaps";render()}}
   else if(a==="myyard"){if(S.pin&&S.pin.lat!==undefined){setView(S.pin.lat,S.pin.lng,18);msg="";render()}}
   else if(a==="authmode"){authMode=v;authMsg="";render()}
   else if(a==="switchuser"){switchUser()}
@@ -1048,7 +1071,9 @@ $("#view").addEventListener("click",e=>{
     const lat=+m[1],lng=+m[2];
     if(Math.abs(lat-g.lat0)>0.05||Math.abs(lng-g.lng0)>0.06){msg="Those coordinates are too far from ZIP "+S.zip+".";render();return}
     pend={lat,lng};msg="";render()}
-});
+}
+$("#view").addEventListener("click",onAct);
+$("#bottom").addEventListener("click",onAct);
 
 const roster=()=>nearby;
 function logSighting(){
