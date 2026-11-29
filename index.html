@@ -49,7 +49,7 @@ nav button[aria-selected="true"]{color:var(--green);background:var(--soft)}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .btn.bloom{background:var(--bloom);color:#fff}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-input[type=text],input[type=search],select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-width:0;width:100%}
+input[type=text],input[type=search],input[type=password],input[type=email],select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-width:0;width:100%}
 .zip{font-family:var(--display);font-size:1.6rem;letter-spacing:.2em;max-width:11ch;text-align:center}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
 .tile{text-align:left;border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:3px}
@@ -150,7 +150,7 @@ h2{font-size:1.5rem;font-weight:800} h3{font-size:1.15rem}
 .card>h2::before{display:none}
 .btn{border-radius:999px;padding:13px 22px;box-shadow:0 1px 0 rgba(0,0,0,.06)}
 .btn.ghost{background:var(--surface)}
-input[type=text],input[type=search],select,textarea{border-radius:14px;padding:13px 14px;background:var(--surface)}
+input[type=text],input[type=search],input[type=password],input[type=email],select,textarea{border-radius:14px;padding:13px 14px;background:var(--surface)}
 .tile{border-radius:18px;background:var(--surface)}
 .plant{border-radius:18px}
 .note{border-radius:14px}
@@ -377,7 +377,7 @@ function heroArt(){const e=$("#heroArt");if(e)e.innerHTML=["butterfly-weed","pur
 /* ---------- State ---------- */
 const blank=()=>({v:1,name:"Neighbor "+Math.floor(100+Math.random()*900),zip:"",sun:"",poll:[],plants:[],step:1,planDone:false,
   pts:0,ledger:[],checkedIn:false,pin:null,sightings:[],photoCount:0,showPin:true,named:false,comments:[],planted:[],plantedNote:"",loc:null,invited:[],invitedBy:null,invitedByName:"",gapHint:"",winter:[]});
-let mapFocus="all", mapFit=false, lastErr="", tErr="", authMod=null, authObj=null, authUser=null, gate=false, authMode="create", authMsg="", authName="", authBusy=false, wsOnly=false, S=blank(), streetDraft="", locNote=null, friendsJoined=0, inviteOpen="", photos=[], players=[], nearby=[], gallery=[], galLoaded=false, boardScope="near", photoPub=true, maps={}, lview={}, photoCache={}, reported={}, nearUnsub=null, nearKey="", uid=null, db=null, mode="local", tab="plan", vs=1, pend=null, noteDraft="", cDraft="", cShare=false, msg="";
+let mapFocus="all", mapFit=false, lastErr="", tErr="", authMod=null, authObj=null, authUser=null, gate=false, authMode="create", authMsg="", authName="", authMail="", authBusy=false, wsOnly=false, S=blank(), streetDraft="", locNote=null, friendsJoined=0, inviteOpen="", photos=[], players=[], nearby=[], gallery=[], galLoaded=false, boardScope="near", photoPub=true, maps={}, lview={}, photoCache={}, reported={}, nearUnsub=null, nearKey="", uid=null, db=null, mode="local", tab="plan", vs=1, pend=null, noteDraft="", cDraft="", cShare=false, msg="";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today=()=>new Date().toLocaleDateString("en-CA");
@@ -425,6 +425,7 @@ function matches(p){return p.sun.includes(S.sun)&&p.att.some(a=>S.poll.includes(
 function prune(){S.plants=S.plants.filter(sp=>{const p=PLANTS.find(x=>x.id===sp.id);return p&&matches(p)})}
 
 function setView(lat,lng,z){lview.lmap={lat,lng,z,zip:S.zip};lview.lmap2={lat,lng,z:Math.min(z,16),zip:S.zip};saveView()}
+function mailNote(){return S.mailPending?`<section class="card"><div class="note">✉️ Check <b>${esc(S.mailPending)}</b> and click the link to confirm your recovery email. Until then, sign in with your name. <div class="row" style="margin-top:8px"><button class="btn ghost" data-act="mailok">OK</button></div></div></section>`:""}
 function saveView(){try{localStorage.setItem("polliverse.view",JSON.stringify(lview.lmap||null))}catch(e){}}
 function locCard(){
   if(!locNote)return"";
@@ -433,7 +434,7 @@ function locCard(){
 }
 function planView(){
   if(S.planDone&&vs>=6)return donePlan();
-  let h=stepper()+locCard()+(isWinter()&&vs<4&&vs>1?winterCard():"");
+  let h=mailNote()+stepper()+locCard()+(isWinter()&&vs<4&&vs>1?winterCard():"");
   if(vs===1){
     h+=`${S.invitedByName&&!S.zip?`<section class="card"><div class="note"><b>${esc(S.invitedByName)}</b> invited you to PolliVerse.${S.gapHint?" There is a gap in the pollinator corridor near them that you may be able to help close.":""} Enter your ZIP code to join.</div></section>`:""}
     <section class="card"><h2>Welcome to PolliVerse</h2>
@@ -577,9 +578,11 @@ function authView(){
     <input type="text" id="aName" maxlength="${c?20:80}" autocomplete="username" autocapitalize="none" placeholder="BeeBuddy" value="${esc(authName)}">
     <label class="small muted" for="aPass">Passcode (6 or more)</label>
     <input type="password" id="aPass" maxlength="40" autocomplete="${c?"new-password":"current-password"}">
+    ${c?`<label class="small muted" for="aMail">Recovery email (optional)</label>
+    <input type="email" id="aMail" maxlength="80" autocomplete="email" placeholder="Parent's email if under 13" value="${esc(authMail)}">`:""}
     <div class="row"><button class="btn" type="submit" ${authBusy?"disabled":""}>${authBusy?"One moment...":c?"Create my name":"Sign in"}</button></div>
     <p class="err" role="status">${esc(authMsg)}</p>
-    <p class="small muted">${c?"Letters, numbers, . _ - only. Each name is unique. No email needed. Write your passcode down: we cannot reset it.":"Use your name (or email, if you added one) and passcode."}</p>
+    <p class="small muted">${c?"Letters, numbers, . _ - only. Names are unique. No email needed, but add one to reset a lost passcode.":"Use your name (or email, if you added one) and passcode."}</p>
     ${c?"":`<div class="row"><button type="button" class="btn ghost" data-act="authmode" data-v="reset">Forgot passcode?</button></div>`}
   </form>`}</section>`;
 }
@@ -645,7 +648,7 @@ async function addEmail(form){
 }
 async function authSubmit(form){
   const name=($("#"+(form.id==="claimForm"?"cName":"aName")).value||"").trim(),pass=$("#"+(form.id==="claimForm"?"cPass":"aPass")).value||"";
-  authName=name;
+  authName=name;authMail=(($("#aMail")||{}).value||"").trim();
   const byMail=form.dataset.m==="signin"&&name.includes("@");
   if(!byMail&&!NAME_RE.test(name)){authMsg="Name: 3 to 20 letters, numbers, . _ or -";render();return}
   if(pass.length<6){authMsg="Passcode needs at least 6 characters.";render();return}
@@ -661,6 +664,8 @@ async function authSubmit(form){
       const r=await authMod.createUserWithEmailAndPassword(authObj,mailOf(name),pass);
       if(!(await claimNameDoc(r.user,name))){try{await r.user.delete()}catch(e){}throw{code:"auth/email-already-in-use"}}
       await authMod.updateProfile(r.user,{displayName:name});
+      const mail=(($("#aMail")||{}).value||"").trim();
+      if(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)){try{await authMod.verifyBeforeUpdateEmail(r.user,mail);S.mailPending=mail}catch(e){}}
       S.name=name;S.named=true;lsSet();location.reload();return}
     await authMod.signInWithEmailAndPassword(authObj,byMail?name:mailOf(name),pass);
     try{localStorage.removeItem(KEY);localStorage.removeItem("polliverse.view")}catch(e){}
@@ -1040,6 +1045,7 @@ function onAct(e){
   else if(a==="toBuy"){if(S.step<5)S.step=5;vs=5;save();render();scrollTo(0,0)}
   else if(a==="finish"){S.planDone=true;vs=6;save();render();scrollTo(0,0)}
   else if(a==="edit"){S.planDone=false;vs=4;save();render()}
+  else if(a==="mailok"){S.mailPending="";save();render()}
   else if(a==="focus"){mapFocus=v;mapFit=true;render()}
   else if(a==="gapzoom"){const gp=gaps(pins(jpMode(),true))[+b.dataset.i];if(gp){const k=gapLL(gp);setView(k.lat,k.lng,17);mapFocus="gaps";render()}}
   else if(a==="myyard"){if(S.pin&&S.pin.lat!==undefined){setView(S.pin.lat,S.pin.lng,18);msg="";render()}}
@@ -1125,6 +1131,7 @@ function homeView(){
     <h1>Small yards,<br>big flutter.</h1>
     <p>Plant. Pin. Connect.</p>
     <div class="row"><button class="btn" data-act="tab" data-t="${S.planDone?"garden":"plan"}">${S.planDone?"Open My Garden":"Explore your plan"} &rarr;</button></div></section>
+  ${mailNote()}
   ${isWinter()?winterCard():""}
   ${S.plants.length?bloomCard():""}
   <section class="card"><h2>✨ Explore PolliVerse</h2>
