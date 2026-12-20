@@ -218,10 +218,23 @@ details.more>summary::after{content:" ▾";color:var(--muted)}details.more[open]
 .pstrip{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0}.pstrip .pcell{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px}.pstrip small{font-size:.68rem;line-height:1.15;color:var(--muted)}.pstrip .rimg.ico{width:50px;height:44px;border-radius:12px}
 @media (prefers-reduced-motion:no-preference){.pstrip .pcell{animation:rise .5s both}.pstrip .pcell:nth-child(2n){animation-delay:.1s}.pstrip .pcell:nth-child(3n){animation-delay:.2s}}
 .quick{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}.quick::-webkit-scrollbar{display:none}.quick button{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);color:var(--ink,inherit);border-radius:999px;padding:8px 14px;font-weight:700;font-size:.85rem;white-space:nowrap}
-.banner{display:flex;gap:12px;align-items:center;background:linear-gradient(120deg,#2F6B3C,#4C8A4F);color:#fff;border-radius:18px;padding:14px 16px;margin-bottom:14px;box-shadow:0 6px 18px rgba(47,107,60,.25)}
+.banner{position:relative;overflow:hidden;display:flex;gap:12px;align-items:center;justify-content:space-between;background:linear-gradient(120deg,#2F6B3C,#4C8A4F);color:#fff;border-radius:18px;padding:14px 16px;margin-bottom:14px;box-shadow:0 6px 18px rgba(47,107,60,.25)}
+.banner .bt{flex:1;min-width:0;position:relative;z-index:1}.banner .bt b{display:block;font-size:1.05rem;line-height:1.2}
+.banner .rot{position:relative;min-height:2.6em;margin-top:4px}.banner .rot small{position:absolute;left:0;right:0;top:0;margin:0}
+.banner .rot small:not(:first-child){display:none}
+.banner .btn{position:relative;z-index:1;background:#fff;color:#2F6B3C;flex:0 0 auto}
+.banner .bf1,.banner .bf2{position:absolute;font-size:1.3rem;opacity:.35;pointer-events:none}.banner .bf1{top:6px;left:-30px}.banner .bf2{bottom:4px;left:-30px}
+@media (prefers-reduced-motion:no-preference){
+  .banner .rot small:not(:first-child){display:block}
+  .banner .rot small{opacity:0;animation:rot 12s infinite;animation-delay:calc(var(--i)*4s)}
+  @keyframes rot{0%{opacity:0;transform:translateY(8px)}6%,30%{opacity:1;transform:none}36%,100%{opacity:0;transform:translateY(-8px)}}
+  .banner .bf1{animation:fly 9s linear infinite}.banner .bf2{animation:fly 12s linear infinite 3s}
+  @keyframes fly{0%{transform:translate(0,0)}25%{transform:translate(25vw,-8px)}50%{transform:translate(50vw,6px)}75%{transform:translate(75vw,-6px)}100%{transform:translate(110vw,0)}}
+  .banner{background-size:200% 200%;animation:rise .5s both,sheen 8s ease-in-out infinite}@keyframes sheen{50%{background-position:100% 50%}}
+}
 .banner .bi{font-size:2rem}.banner small{display:block;opacity:.85;margin-top:4px;font-size:.75rem}
 @media (prefers-reduced-motion:no-preference){.banner{animation:rise .5s both}.banner .bi{animation:flit 3.5s ease-in-out infinite}}
-.impgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}
+.impgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
 .imp{background:var(--soft);border-radius:14px;padding:10px 4px;text-align:center;display:flex;flex-direction:column;gap:2px}
 .imp b{font-size:1.6rem;line-height:1;color:var(--green)}.imp span{font-size:.68rem;line-height:1.15;color:var(--muted)}
 .impyou{margin:6px 0}.impfact{background:var(--soft);border-radius:12px;padding:10px 12px;margin:8px 0 0}
@@ -995,9 +1008,16 @@ function impactCard(st){
   const ids=S.plants.map(x=>x.id),cov=new Set();ids.map(id=>PLANTS.find(p=>p.id===id)).filter(Boolean).forEach(p=>bloomMonths(p).forEach(i=>cov.add(i)));
   const fed=[3,4,5,6,7,8,9,10].filter(i=>cov.has(i)).length;
   const n=(v,l,e)=>`<div class="imp"><b>${v}</b><span>${e} ${l}</span></div>`;
-  return `<section class="card impact"><div class="eyebrow">🌎 Our impact · ${esc((S.zip||"").slice(0,3))}xx area</div>
-  <div class="impgrid">${n(st.homes,st.homes===1?"neighbor joined":"neighbors joined","👋")}${n(st.pinned,st.pinned===1?"yard pinned":"yards pinned","📍")}${n(plants,"plants chosen","🌱")}${n(st.sight,"sightings logged","🦋")}</div>
-  <p class="impyou">${mine?`<b>Your part:</b> ${mine} native plant${mine>1?"s":""}, feeding pollinators <b>${fed} of 8</b> months.`:`<b>Your part:</b> pick native plants to feed pollinators all season.`}</p>
+  const msgs=[st.gaps?`${st.gaps} gap${st.gaps>1?"s":""} to fill near you. One planting links yards.`:"Every new yard makes the highway longer.",
+    mine?`Your ${mine} plant${mine>1?"s":""} feed pollinators ${fed} of 8 months.`:"Native plants feed pollinators from April to October.",
+    "NC State found wildflower plantings near home lawns increased bee visits."];
+  const joined=!!(S.pin||S.pinned);
+  const banner=`<section class="banner" role="note"><span class="bf1" aria-hidden="true">🦋</span><span class="bf2" aria-hidden="true">🐝</span>
+    <div class="bt"><b>${joined?"Thank you for joining! 🌼":"Join your yard. Help increase pollination."}</b>
+    <div class="rot" aria-live="off">${msgs.map((m,i)=>`<small style="--i:${i}">${m}</small>`).join("")}</div></div>
+    ${joined?"":`<button class="btn pulse" data-act="tab" data-t="plan">Join</button>`}</section>`;
+  return banner+`<section class="card impact"><div class="eyebrow">🌎 Our impact · ${esc((S.zip||"").slice(0,3))}xx area</div>
+  <div class="impgrid">${n(st.homes,st.homes===1?"neighbor joined":"neighbors joined","👋")}${n(st.pinned,st.pinned===1?"yard pinned":"yards pinned","📍")}${n(st.sight,"sightings logged","🦋")}</div>
   <p class="small muted">${st.gaps?`${st.gaps} gap${st.gaps>1?"s":""} to fill. One planting can link yards into a longer highway.`:"Every new yard makes the highway longer."}</p></section>`;
 }
 function mapView(){
