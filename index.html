@@ -239,6 +239,18 @@ details.more>summary::after{content:" ▾";color:var(--muted)}details.more[open]
 .imp b{font-size:1.6rem;line-height:1;color:var(--green)}.imp span{font-size:.68rem;line-height:1.15;color:var(--muted)}
 .impyou{margin:6px 0}.impfact{background:var(--soft);border-radius:12px;padding:10px 12px;margin:8px 0 0}
 @media (prefers-reduced-motion:no-preference){.imp{animation:pop .5s both}.imp:nth-child(2){animation-delay:.08s}.imp:nth-child(3){animation-delay:.16s}.imp:nth-child(4){animation-delay:.24s}}
+.about .lead{font-size:1.2rem;font-weight:700;color:var(--ink);line-height:1.3;margin:2px 0 12px}
+.aboutlist{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-direction:column;gap:12px}
+.aboutlist li{display:flex;gap:12px;align-items:flex-start;line-height:1.4}.aboutlist li>span{font-size:1.5rem;line-height:1}
+.aboutlist b{color:var(--ink)}.aboutfact{background:rgba(255,255,255,.55);border-left:4px solid var(--gold);border-radius:12px;padding:10px 12px;margin:0 0 14px;color:var(--ink)}.aboutfact small{display:block;color:var(--muted);margin-top:4px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .aboutfact{background:rgba(0,0,0,.25)}}:root[data-theme="dark"] .aboutfact{background:rgba(0,0,0,.25)}
+.byline{text-align:center;font-weight:700;color:var(--green);margin:6px 0 0}
+@media (prefers-reduced-motion:no-preference){.aboutlist li{animation:rise .5s both}.aboutlist li:nth-child(2){animation-delay:.12s}.aboutlist li:nth-child(3){animation-delay:.24s}}
+.aboutmap{position:relative;margin:10px 0 4px}#aboutMap{height:210px;border-radius:16px;overflow:hidden;background:#dfe9d8;border:1px solid var(--line)}
+.aboutmap .ex{position:absolute;top:10px;left:10px;z-index:500;background:rgba(0,0,0,.55);color:#fff;font-size:.7rem;font-weight:700;padding:3px 9px;border-radius:999px}
+.hpin{width:36px;height:36px;border-radius:50%;background:#2F6B3C;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-size:1.1rem;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+.gapring{width:34px;height:34px;border-radius:50%;border:3px solid #C77A00;background:rgba(255,255,255,.7)}
+@media (prefers-reduced-motion:no-preference){.hpin{animation:pop .5s both}.gapring{animation:ring 1.8s ease-in-out infinite}.gapline{animation:flow 1.4s linear infinite}}
 .hwy{width:100%;display:block;margin:8px 0;border-radius:14px;background:rgba(255,255,255,.45)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .hwy{background:rgba(0,0,0,.25)}}
 :root[data-theme="dark"] .hwy{background:rgba(0,0,0,.25)}
@@ -647,17 +659,38 @@ function authErr(e){
   if(c==="auth/network-request-failed")return"No connection. Check your internet and try again.";
   return"Something went wrong. Please try again.";
 }
-const ABOUT=`<section class="card homehero about"><div class="eyebrow">About me</div>
+const ABOUT=`<section class="card homehero about"><div class="eyebrow">About us</div>
   <h1>PolliVerse</h1>
-  <p>This app helps pollinators. We are building a <b>highway for ${Object.keys(POLL).length} kinds of pollinators</b> across North Carolina, one yard at a time.</p>
+  <p class="lead">Pollinators need a path. Every yard you plant is one more stop on their journey across North Carolina.</p>
+  <ul class="aboutlist">
+    <li><span aria-hidden="true">🌼</span><div><b>Plant native flowers.</b> Give bees, butterflies and hummingbirds food they can count on.</div></li>
+    <li><span aria-hidden="true">📍</span><div><b>Pin your yard.</b> Your yard joins a growing corridor across North Carolina.</div></li>
+    <li><span aria-hidden="true">🗺️</span><div><b>Fill the gaps.</b> Our map shows where one new planting links yards together.</div></li>
+  </ul>
+  <p class="aboutfact">About <b>1 in 3 bites</b> of our food depends on pollinators, and habitat loss is one reason their numbers are falling. <small>Source: NC Dept. of Agriculture</small></p>
   <div class="pstrip">${Object.keys(POLL).map(k=>`<div class="pcell">${BUG[k]}<small>${POLL[k].label}</small></div>`).join("")}</div>
-  <svg class="hwy" viewBox="0 0 320 120" role="img" aria-label="A butterfly flying along a highway of yards with one gap to fill">
-    <path id="hp" d="M20 85 C60 20 100 20 140 60 S 210 100 230 60 S 290 30 300 70" fill="none" stroke="#2F6B3C" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 12" class="flow"/>
-    ${[[20,85],[78,38],[140,60],[300,70]].map(c=>`<circle cx="${c[0]}" cy="${c[1]}" r="9" fill="#2F6B3C" stroke="#fff" stroke-width="3"/>`).join("")}
-    <circle class="ring" cx="232" cy="62" r="13" fill="#fff" fill-opacity=".7" stroke="#C77A00" stroke-width="3"/>
-    <text x="232" y="100" text-anchor="middle" font-size="11" font-weight="700" fill="#C77A00">Gap: plant here</text>
-    <g><text font-size="22" text-anchor="middle" dy="-6">🦋</text><animateMotion dur="7s" repeatCount="indefinite" rotate="0"><mpath href="#hp"/></animateMotion></g></svg>
-  <p>The map <b>finds the gaps</b> between yards. You help by <b>planting native plants</b> there, so the highway connects.</p></section>`;
+  <p class="small muted" style="text-align:center">Helping ${Object.keys(POLL).length} kinds of pollinators</p>
+  <div class="aboutmap"><div id="aboutMap" role="img" aria-label="Example map: pinned houses linked by green lines form a pollinator highway with one gap to fill"></div><span class="ex">Example</span></div>
+  <p class="small muted" style="text-align:center">Houses linked by green lines are the highway. The dashed ring is a gap to fill.</p>
+  <p class="byline">Built by five kids on the Tech Tridents FLL team 🐝</p></section>`;
+let aboutMapObj=null;
+function drawAboutMap(){try{_drawAboutMap()}catch(e){const el=document.getElementById("aboutMap");if(el)el.innerHTML=""}}
+function _drawAboutMap(){
+  const el=document.getElementById("aboutMap");if(!el)return;
+  if(aboutMapObj){try{aboutMapObj.remove()}catch(e){}aboutMapObj=null}
+  if(!window.L){el.innerHTML='<div class="empty">Map could not load.</div>';return}
+  const P=[[35.7312,-78.8545],[35.7319,-78.8528],[35.7326,-78.8510],[35.7336,-78.8486],[35.7341,-78.8468]];
+  const m=L.map(el,{zoomControl:false,dragging:false,scrollWheelZoom:false,doubleClickZoom:false,touchZoom:false,boxZoom:false,keyboard:false,tap:false});aboutMapObj=m;
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap contributors"}).addTo(m);
+  m.fitBounds(P,{padding:[28,28]});
+  setTimeout(()=>{try{m.invalidateSize();m.fitBounds(P,{padding:[28,28]})}catch(e){}},700);
+  L.polyline([P[0],P[1],P[2]],{color:"#2F6B3C",weight:6,opacity:.9}).addTo(m);
+  L.polyline([P[3],P[4]],{color:"#2F6B3C",weight:6,opacity:.9}).addTo(m);
+  L.polyline([P[2],P[3]],{color:"#C77A00",weight:5,dashArray:"4 10",className:"gapline"}).addTo(m);
+  const mid=[(P[2][0]+P[3][0])/2,(P[2][1]+P[3][1])/2];
+  L.marker(mid,{interactive:false,icon:L.divIcon({className:"",html:'<div class="gapring"></div>',iconSize:[34,34],iconAnchor:[17,17]})}).addTo(m);
+  P.forEach((c,i)=>L.marker(c,{interactive:false,icon:L.divIcon({className:"",html:`<div class="hpin" style="animation-delay:${.3+i*.25}s">🏠</div>`,iconSize:[36,36],iconAnchor:[18,18]})}).addTo(m));
+}
 function previewView(){
   return ABOUT+`<div class="stickybar" style="gap:8px"><button class="btn pulse" data-act="authmode" data-v="create">Start planning →</button><button class="btn ghost" data-act="authmode" data-v="signin">I have a name</button></div>`;
 }
@@ -1118,12 +1151,12 @@ window.addEventListener("popstate",e=>{
 function render(){_render();histSync()}
 function _render(){
   {const nv=document.querySelector("nav");if(nv)nv.style.display=gate?"none":""}
-  if(gate){$("#view").innerHTML=authView();$("#bottom")&&($("#bottom").innerHTML="");head();hydrateImgs();return}
+  if(gate){$("#view").innerHTML=authView();$("#bottom")&&($("#bottom").innerHTML="");head();hydrateImgs();drawAboutMap();return}
   document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===navTab()));
   {const pb=document.querySelector("nav [data-tab=plan]");if(pb&&pb.lastChild)pb.lastChild.nodeValue=planLbl()}
   navAnim();
   $("#view").innerHTML={home:homeView,plan:planView,garden:gardenView,board:boardView,map:mapView,talk:talkView,pics:picsView}[tab]();
-  head();foot();heroArt();hydrateImgs();if(tab==="map"){if(jpMode())drawMap();else drawLeaflet("lmap",true)}renderBottom();
+  head();foot();heroArt();hydrateImgs();if(tab==="home")drawAboutMap();if(tab==="map"){if(jpMode())drawMap();else drawLeaflet("lmap",true)}renderBottom();
   ["map","map2"].forEach(cid=>{const c=$("#"+cid);if(!c)return;
     const hit=ev=>{const r=c.getBoundingClientRect(),x=ev.clientX-r.left,y=ev.clientY-r.top;return(c._hit||[]).find(h=>h.photo&&Math.hypot(h.px-x,h.py-y)<16)};
     c.addEventListener("mousemove",ev=>{const h=hit(ev);c.style.cursor=h?"pointer":(cid==="map"&&canPin()?"crosshair":"default");if(h)showTip(h.photo,ev.clientX,ev.clientY);else hideTip()});
