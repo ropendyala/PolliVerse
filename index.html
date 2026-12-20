@@ -462,9 +462,10 @@ function foot(){$("#foot").textContent=(mode==="shared"
 /* ---------- Plan flow ---------- */
 const STEPLBL=["ZIP code","Sun","Pollinators","Plants","Where to buy"];
 function stepper(){
-  return `<div class="steps" role="navigation" aria-label="Plan steps">${STEPLBL.map((l,i)=>{
-    const n=i+1,cur=n===vs;
-    return `<button data-act="goto" data-n="${n}" ${cur?'aria-current="step"':""} ${n>S.step?"disabled":""}>${n}. ${l}</button>`}).join("")}</div>`}
+  const w=isWinter(),ids=w?[1,1.5,2,3,4,5]:[1,2,3,4,5],lbl=w?["ZIP code","Winter","Sun","Pollinators","Plants","Where to buy"]:STEPLBL;
+  return `<div class="steps" role="navigation" aria-label="Plan steps">${ids.map((id,i)=>{
+    const cur=id===vs,off=id===1.5?S.step<2:id>S.step;
+    return `<button data-act="goto" data-n="${id}" ${cur?'aria-current="step"':""} ${off?"disabled":""}>${i+1}. ${lbl[i]}</button>`}).join("")}</div>`}
 
 function matches(p){return p.sun.includes(S.sun)&&p.att.some(a=>S.poll.includes(a))}
 function prune(){S.plants=S.plants.filter(sp=>{const p=PLANTS.find(x=>x.id===sp.id);return p&&matches(p)})}
@@ -483,8 +484,10 @@ function moreTiles(){
 }
 function planView(){
   if(S.planDone&&vs>=6)return moreTiles()+donePlan();
-  let h=mailNote()+moreTiles()+stepper()+locCard()+(isWinter()&&vs<4&&vs>1?winterCard():"");
-  if(vs===1){
+  let h=mailNote()+(S.planDone?moreTiles():"")+stepper()+locCard();
+  if(vs===1.5){
+    h+=winterCard()+`<div class="row"><button class="btn" data-act="winterNext">Continue →</button></div>`;
+  }else if(vs===1){
     h+=`${S.invitedByName&&!S.zip?`<section class="card"><div class="note"><b>${esc(S.invitedByName)}</b> invited you to PolliVerse.${S.gapHint?" There is a gap in the pollinator corridor near them that you may be able to help close.":""} Enter your ZIP code to join.</div></section>`:""}
     <section class="card"><h2>Welcome to PolliVerse</h2>
     <p class="muted">Nickname + NC ZIP code. That is all.</p>
@@ -541,13 +544,13 @@ function bloomCard(ids){
   <div class="months">${MON.map((m,i)=>`<span class="mo ${cov.has(i)?"on":season.includes(i)?"gap":"rest"}">${m[0]}<small>${m}</small></span>`).join("")}</div>
   <p class="small muted">${sel.length?tip:"Pick plants to see when pollinators get fed."} <span class="muted">Dec–Mar: bees rest. Leave stems!</span></p></section>`;
 }
-const WTASKS=[["sow","🌱","Sow native seeds in bare soil","Press seeds into loose ground. Winter cold wakes them for spring."],["leaves","🍂","Leave leaves and dry stems until spring","Bees and butterflies are sleeping inside. Skip the cleanup."],["hotel","🏠","Make a bee hotel","Drill small holes in untreated wood and hang it in the sun. Solitary bees nest inside."],["jug","🥛","No yard? Sow seeds in a jug","Cut a milk jug, add soil and seeds, leave it outside. Cold wakes the seeds."]];
+const WTASKS=[["leaves","🍂","Leave leaves and dry stems until spring","Bees and butterflies are sleeping inside. Skip the cleanup."],["hotel","🏠","Make a bee hotel","Drill small holes in untreated wood and hang it in the sun. Solitary bees nest inside."]];
 const isWinter=()=>{const m=new Date().getMonth();return m>=10||m<=1};
 const MON_FULL=["January","February","March","April","May","June","July","August","September","October","November","December"];
 function winterCard(){
   const done=S.winter||[],left=WTASKS.filter(t=>!done.includes(t[0])).length;
-  return `<section class="card winter"><div class="eyebrow">❄️ Winter plan · ${MON_FULL[new Date().getMonth()]}</div><h2>Plant natives now.</h2>
-  <p class="muted small">Native seeds can sprout outdoors in winter. ${left?left+" jobs left, +10 points each.":"All winter jobs done. See you in spring! 🌷"}</p>
+  return `<section class="card winter"><div class="eyebrow">❄️ Winter plan · ${MON_FULL[new Date().getMonth()]}</div><h2>Winter jobs</h2>
+  <p class="muted small">Native seeds can sprout outdoors in winter. You will pick yours in the Plants step. ${left?left+" jobs left, +10 points each.":"All winter jobs done. See you in spring! 🌷"}</p>
   <ul class="miss">${WTASKS.map(t=>{const d=done.includes(t[0]);return `<li class="${d?"done":""}"><span class="em" aria-hidden="true">${t[1]}</span><div class="tx"><b>${t[2]}</b><small>${t[3]}</small></div>${d?'<span class="ck">&#10003;</span>':`<button class="btn ghost" style="padding:8px 16px" data-act="wtask" data-id="${t[0]}">Done</button>`}</li>`}).join("")}</ul>
   <div class="row"><button class="btn" data-act="winterPlants">🌱 Seeds to sow now</button></div>
   <p class="small muted">Spring planting starts in March.</p></section>`;
@@ -601,6 +604,7 @@ function donePlan(){
   return stepper()+`<section class="card"><h2>Your plan is saved</h2>
   <p>${S.plants.length} plants for ${S.sun==="full"?"full":"partial"} sun in ${S.zip}. Plant them, then come back to My Garden for points.</p>
   <div class="row"><button class="btn ghost" data-act="edit">Edit my plan</button></div></section>
+  ${isWinter()?winterCard():""}
   <section class="card"><h2>Next</h2><ul class="miss">
   <li><span class="em">🌷</span><div class="tx"><b>Plant and check in</b><small>+10 points</small></div><button class="btn" data-act="tab" data-t="garden">Go</button></li>
   <li><span class="em">📸</span><div class="tx"><b>Upload a picture</b><small>+20 points</small></div><button class="btn" data-act="tab" data-t="garden">Go</button></li>
@@ -854,7 +858,7 @@ function liveStats(){
 /* ---------- Live corridor map shown under every page ---------- */
 function renderBottom(){
   const el=$("#bottom");if(!el)return;
-  if((tab!=="plan"&&tab!=="garden")||!S.zip){el.innerHTML="";return}
+  if((tab==="plan"?vs!==1:tab!=="garden")||!S.zip){el.innerHTML="";return}
   const jp=jpMode(),st=liveStats(),gp=gaps(pins(jp,true));
   el.innerHTML=`<section class="card"><div class="eyebrow">Live corridor</div><h2>${jp?"Jordan Pointe corridor map":"Corridor map: "+esc(Z().n)}</h2>
   <p class="muted">Green = linked yards. Dashed = gaps to fill.</p>
@@ -1060,7 +1064,21 @@ function navAnim(){
   lastTabIx=ix;
 }
 window.addEventListener("resize",()=>{try{navAnim()}catch(e){}});
-function render(){
+let curSig="",popping=false;
+function histSync(){
+  const sig=gate?"g:"+authMode:tab+":"+(tab==="plan"?vs:"");
+  if(sig===curSig)return;
+  const st={sig,gate,authMode,tab,vs};
+  if(curSig==="")history.replaceState(st,"");else if(!popping)history.pushState(st,"");
+  curSig=sig;
+}
+window.addEventListener("popstate",e=>{
+  const st=e.state;if(!st||st.gate!==gate)return;
+  popping=true;
+  try{if(gate)authMode=st.authMode;else{tab=st.tab;if(st.vs)vs=st.vs}authMsg="";render();scrollTo(0,0)}finally{popping=false}
+});
+function render(){_render();histSync()}
+function _render(){
   {const nv=document.querySelector("nav");if(nv)nv.style.display=gate?"none":""}
   if(gate){$("#view").innerHTML=authView();$("#bottom")&&($("#bottom").innerHTML="");head();hydrateImgs();return}
   document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===navTab()));
@@ -1110,8 +1128,9 @@ $("#view").addEventListener("submit",async e=>{
       if(c){setView(c.lat,c.lng,17);locNote={ok:true,name:c.name,miles:Math.round(hav(zc.lat,zc.lng,c.lat,c.lng))}}
       else locNote={ok:false};
       streetDraft=""}
-    if(S.step<2)S.step=2;vs=Math.max(vs,2);if(vs===1)vs=2;msg="";
-    if(changing){vs=6;tab="home";msg=""}
+    const first=vs===1;if(S.step<2)S.step=2;vs=Math.max(vs,2);if(vs===1)vs=2;msg="";
+    if(first&&isWinter()&&!changing&&!S.planDone)vs=1.5;
+    if(changing){vs=6;tab="plan";msg=""}
     save();render()}
 });
 $("#view").addEventListener("input",e=>{if(e.target.id==="sNote")noteDraft=e.target.value;
@@ -1125,7 +1144,8 @@ $("#view").addEventListener("change",e=>{
 function onAct(e){
   const b=e.target.closest("[data-act]");if(!b||b.disabled)return;
   const a=b.dataset.act,v=b.dataset.v,id=b.dataset.id;
-  if(a==="goto"){vs=+b.dataset.n;msg="";render()}
+  if(a==="winterNext"){vs=2;if(S.step<2)S.step=2;render();scrollTo(0,0)}
+  else if(a==="goto"){vs=+b.dataset.n;msg="";render()}
   else if(a==="tab"){if(b.dataset.t==="map"&&b.getAttribute("aria-disabled")==="true"){msg="Upload a planting photo first (and check in) to drop your pin.";render();return}go(b.dataset.t)}
   else if(a==="sun"){S.sun=v;prune();if(S.step<3)S.step=3;vs=3;save();render()}
   else if(a==="poll"){S.poll=S.poll.includes(v)?S.poll.filter(k=>k!==v):[...S.poll,v];prune();save();render()}
