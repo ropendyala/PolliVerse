@@ -248,6 +248,7 @@ details.more>summary::after{content:" ▾";color:var(--muted)}details.more[open]
 @media (prefers-reduced-motion:no-preference){.aboutlist li{animation:rise .5s both}.aboutlist li:nth-child(2){animation-delay:.12s}.aboutlist li:nth-child(3){animation-delay:.24s}}
 .aboutmap{position:relative;margin:10px 0 4px}#aboutMap{height:210px;border-radius:16px;overflow:hidden;background:#dfe9d8;border:1px solid var(--line)}
 .aboutmap .ex{position:absolute;top:10px;left:10px;z-index:500;background:rgba(0,0,0,.55);color:#fff;font-size:.7rem;font-weight:700;padding:3px 9px;border-radius:999px}
+.bfly{font-size:1.7rem;line-height:30px;text-align:center;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
 .hpin{width:36px;height:36px;border-radius:50%;background:#2F6B3C;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-size:1.1rem;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .gapring{width:34px;height:34px;border-radius:50%;border:3px solid #C77A00;background:rgba(255,255,255,.7)}
 @media (prefers-reduced-motion:no-preference){.hpin{animation:pop .5s both}.gapring{animation:ring 1.8s ease-in-out infinite}.gapline{animation:flow 1.4s linear infinite}}
@@ -296,7 +297,7 @@ nav button[aria-selected="true"] svg{stroke-width:2.2}
     <div class="pts" id="ptsChip" aria-live="polite">0 pts</div>
   </header>
   <nav role="tablist" aria-label="Sections"><div class="in">
-    <button role="tab" data-tab="home" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-6h4v6"/></svg>About Me</button>
+    <button role="tab" data-tab="home" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-6h4v6"/></svg>About</button>
     <button role="tab" data-tab="plan" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-9"/><path d="M12 12C12 7 8 5 4 5c0 4 3 7 8 7Z"/><path d="M12 14c0-4 3-6 8-6 0 4-3 6-8 6Z"/></svg>Start Planning</button>
     <button role="tab" data-tab="map" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Corridor Map</button>
   </div></nav>
@@ -659,18 +660,18 @@ function authErr(e){
   if(c==="auth/network-request-failed")return"No connection. Check your internet and try again.";
   return"Something went wrong. Please try again.";
 }
-const ABOUT=`<section class="card homehero about"><div class="eyebrow">About us</div>
+const ABOUT=`<section class="card homehero about"><div class="eyebrow">About</div>
   <h1>PolliVerse</h1>
   <p class="lead">Pollinators need a path. Every yard you plant is one more stop on their journey across North Carolina.</p>
   <ul class="aboutlist">
-    <li><span aria-hidden="true">🌼</span><div><b>Plant native flowers.</b> Give bees, butterflies and hummingbirds food they can count on.</div></li>
+    <li><span aria-hidden="true">🌼</span><div><b>Plant native flowers.</b> Give all ${Object.keys(POLL).length} kinds of pollinators food they can count on.</div></li>
     <li><span aria-hidden="true">📍</span><div><b>Pin your yard.</b> Your yard joins a growing corridor across North Carolina.</div></li>
     <li><span aria-hidden="true">🗺️</span><div><b>Fill the gaps.</b> Our map shows where one new planting links yards together.</div></li>
   </ul>
   <p class="aboutfact">About <b>1 in 3 bites</b> of our food depends on pollinators, and habitat loss is one reason their numbers are falling. <small>Source: NC Dept. of Agriculture</small></p>
   <div class="pstrip">${Object.keys(POLL).map(k=>`<div class="pcell">${BUG[k]}<small>${POLL[k].label}</small></div>`).join("")}</div>
   <p class="small muted" style="text-align:center">Helping ${Object.keys(POLL).length} kinds of pollinators</p>
-  <div class="aboutmap"><div id="aboutMap" role="img" aria-label="Example map: pinned houses linked by green lines form a pollinator highway with one gap to fill"></div><span class="ex">Example</span></div>
+  <div class="aboutmap"><div id="aboutMap" role="img" aria-label="Example map: pinned houses linked by green lines form a pollinator highway with one gap to fill"></div></div>
   <p class="small muted" style="text-align:center">Houses linked by green lines are the highway. The dashed ring is a gap to fill.</p>
   <p class="byline">Built by five kids on the Tech Tridents FLL team 🐝</p></section>`;
 let aboutMapObj=null;
@@ -689,6 +690,17 @@ function _drawAboutMap(){
   L.polyline([P[2],P[3]],{color:"#C77A00",weight:5,dashArray:"4 10",className:"gapline"}).addTo(m);
   const mid=[(P[2][0]+P[3][0])/2,(P[2][1]+P[3][1])/2];
   L.marker(mid,{interactive:false,icon:L.divIcon({className:"",html:'<div class="gapring"></div>',iconSize:[34,34],iconAnchor:[17,17]})}).addTo(m);
+  const bf=L.marker(P[0],{interactive:false,keyboard:false,zIndexOffset:1000,icon:L.divIcon({className:"",html:'<div class="bfly">🦋</div>',iconSize:[30,30],iconAnchor:[15,15]})}).addTo(m);
+  if(!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)){
+    const seg=[];let tot=0;for(let i=0;i<P.length-1;i++){const d=Math.hypot(P[i+1][0]-P[i][0],P[i+1][1]-P[i][1]);seg.push(d);tot+=d}
+    const DUR=9000,t0=performance.now();
+    (function fly(now){
+      if(aboutMapObj!==m||!el.isConnected)return;
+      let d=(((now-t0)%DUR)/DUR)*tot,i=0;while(i<seg.length-1&&d>seg[i]){d-=seg[i];i++}
+      const f=seg[i]?d/seg[i]:0,w=Math.sin((now-t0)/260)*0.00006;
+      bf.setLatLng([P[i][0]+(P[i+1][0]-P[i][0])*f+w,P[i][1]+(P[i+1][1]-P[i][1])*f]);
+      requestAnimationFrame(fly)})(t0);
+  }
   P.forEach((c,i)=>L.marker(c,{interactive:false,icon:L.divIcon({className:"",html:`<div class="hpin" style="animation-delay:${.3+i*.25}s">🏠</div>`,iconSize:[36,36],iconAnchor:[18,18]})}).addTo(m));
 }
 function previewView(){
