@@ -995,13 +995,10 @@ function impactCard(st){
   const ids=S.plants.map(x=>x.id),cov=new Set();ids.map(id=>PLANTS.find(p=>p.id===id)).filter(Boolean).forEach(p=>bloomMonths(p).forEach(i=>cov.add(i)));
   const fed=[3,4,5,6,7,8,9,10].filter(i=>cov.has(i)).length;
   const n=(v,l,e)=>`<div class="imp"><b>${v}</b><span>${e} ${l}</span></div>`;
-  const cv=[...cov].sort((a,b)=>a-b),span=cv.length?MON[cv[0]]+" to "+MON[cv[cv.length-1]]:"";
-  const banner=`<section class="banner" role="note"><span class="bi" aria-hidden="true">🌼</span><div>${mine?`<b>Once your plants bloom (${span}),</b> they could bring more bees and butterflies to your yard.`:`<b>Pick native plants.</b> Once they bloom, more bees and butterflies could visit your yard.`}<small>NC State found wildflower plantings near home lawns increased bee visits.</small></div></section>`;
-  return banner+`<section class="card impact"><div class="eyebrow">🌎 Our impact · ${esc((S.zip||"").slice(0,3))}xx area</div>
-  <div class="impgrid">${n(st.homes,st.homes===1?"yard joined":"yards joined","🏡")}${n(plants,"plants chosen","🌱")}${n(st.sight,"pollinators seen","🦋")}${n(st.linked,"yards linked","🔗")}</div>
+  return `<section class="card impact"><div class="eyebrow">🌎 Our impact · ${esc((S.zip||"").slice(0,3))}xx area</div>
+  <div class="impgrid">${n(st.homes,st.homes===1?"neighbor joined":"neighbors joined","👋")}${n(st.pinned,st.pinned===1?"yard pinned":"yards pinned","📍")}${n(plants,"plants chosen","🌱")}${n(st.sight,"sightings logged","🦋")}</div>
   <p class="impyou">${mine?`<b>Your part:</b> ${mine} native plant${mine>1?"s":""}, feeding pollinators <b>${fed} of 8</b> months.`:`<b>Your part:</b> pick native plants to feed pollinators all season.`}</p>
-  <p class="small muted">${st.gaps?`${st.gaps} gap${st.gaps>1?"s":""} to fill. One planting can link yards into a longer highway.`:"Every new yard makes the highway longer."}</p>
-  <p class="impfact">About <b>1 in 3 bites</b> of the food we eat depends on pollinators. <span class="muted small">Source: NC Dept. of Agriculture, NCDOT.</span></p></section>`;
+  <p class="small muted">${st.gaps?`${st.gaps} gap${st.gaps>1?"s":""} to fill. One planting can link yards into a longer highway.`:"Every new yard makes the highway longer."}</p></section>`;
 }
 function mapView(){
   if(!S.zip)return `<section class="card"><h2>Corridor map</h2><div class="empty">Enter your ZIP code in Plan to see your area.</div></section>`;
