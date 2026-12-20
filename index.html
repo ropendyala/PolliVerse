@@ -252,6 +252,7 @@ details.more>summary::after{content:" ▾";color:var(--muted)}details.more[open]
 .hpin{width:36px;height:36px;border-radius:50%;background:#2F6B3C;border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-size:1.1rem;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .gapring{width:34px;height:34px;border-radius:50%;border:3px solid #C77A00;background:rgba(255,255,255,.7)}
 @media (prefers-reduced-motion:no-preference){.hpin{animation:pop .5s both}.gapring{animation:ring 1.8s ease-in-out infinite}.gapline{animation:flow 1.4s linear infinite}}
+.quick button.on{background:var(--green);color:#fff;border-color:var(--green)}
 .hwy{width:100%;display:block;margin:8px 0;border-radius:14px;background:rgba(255,255,255,.45)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .hwy{background:rgba(0,0,0,.25)}}
 :root[data-theme="dark"] .hwy{background:rgba(0,0,0,.25)}
@@ -455,7 +456,7 @@ function heroArt(){const e=$("#heroArt");if(e)e.innerHTML=["butterfly-weed","pur
 
 /* ---------- State ---------- */
 const blank=()=>({v:1,name:"Neighbor "+Math.floor(100+Math.random()*900),zip:"",sun:"",poll:[],plants:[],step:1,planDone:false,
-  pts:0,ledger:[],checkedIn:false,pin:null,sightings:[],photoCount:0,showPin:true,named:false,comments:[],planted:[],plantedNote:"",loc:null,invited:[],invitedBy:null,invitedByName:"",gapHint:"",winter:[]});
+  pts:0,ledger:[],seeds:[],seedOpen:false,checkedIn:false,pin:null,sightings:[],photoCount:0,showPin:true,named:false,comments:[],planted:[],plantedNote:"",loc:null,invited:[],invitedBy:null,invitedByName:"",gapHint:"",winter:[]});
 let mapFocus="all", mapFit=false, lastErr="", tErr="", authMod=null, authObj=null, authUser=null, gate=false, authMode=(function(){try{return localStorage.getItem("polliverse.last")?"signin":"preview"}catch(e){return"preview"}})(), authMsg="", authName=(function(){try{return localStorage.getItem("polliverse.last")||""}catch(e){return""}})(), authMail="", authBusy=false, wsOnly=false, S=blank(), streetDraft="", locNote=null, friendsJoined=0, inviteOpen="", photos=[], players=[], nearby=[], gallery=[], galLoaded=false, boardScope="near", photoPub=true, maps={}, lview={}, photoCache={}, reported={}, nearUnsub=null, nearKey="", uid=null, db=null, mode="local", tab="plan", vs=1, pend=null, noteDraft="", cDraft="", cShare=false, msg="";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -469,7 +470,7 @@ function lsSet(){try{localStorage.setItem(KEY,JSON.stringify({S,photos}))}catch(
 const chains={};
 function w(path,data){const p=(chains[path]||Promise.resolve()).then(()=>fb.setDoc(fb.doc(fsDb,path),data)).catch(e=>{mode="local";lastErr=(e&&(e.code||e.message)||"error")+" ("+path.split("/")[0]+")";foot()});chains[path]=p;return p}
 let lastPub="",timer=null;
-const pub=()=>({name:S.name,pts:S.pts,zip:S.zip,zip3:zip3(),invitedBy:(S.invitedBy&&S.invitedBy!==uid)?S.invitedBy:null,photo:((photos.find(p=>p.id&&p.pub!==false)||{}).id)||null,sightings:S.sightings.length,plants:(S.planted&&S.planted.length)||S.plants.length,
+const pub=()=>({name:S.name,pts:S.pts,zip:S.zip,seeds:(S.seeds||[]).slice(0,8),seedOpen:!!S.seedOpen,zip3:zip3(),invitedBy:(S.invitedBy&&S.invitedBy!==uid)?S.invitedBy:null,photo:((photos.find(p=>p.id&&p.pub!==false)||{}).id)||null,sightings:S.sightings.length,plants:(S.planted&&S.planted.length)||S.plants.length,
   pin:S.pin&&S.showPin!==false&&photos.length>=1?(S.pin.map==="jp"?{map:"jp",u:Math.round(S.pin.u*200)/200,v:Math.round(S.pin.v*200)/200}:{lat:+S.pin.lat.toFixed(4),lng:+S.pin.lng.toFixed(4)}):null});
 function save(){lsSet();clearTimeout(timer);timer=setTimeout(flush,500);head()}
 function flush(){
@@ -835,7 +836,32 @@ function pinNeeds(){
   if(!havePhoto())n.push("Upload a photo of your plants outdoors, in the ground or in a container.");
   return n;
 }
-function gardenView(){
+function seedAsk(){
+  const offers=roster().filter(r=>r.id!==uid&&r.seedOpen&&(r.seeds||[]).length);
+  const sent=id=>reqOut.find(x=>x.id===id);
+  let h="";
+  if(offers.length){
+    h+=`<p class="small"><b>Neighbors with seeds:</b></p>`+offers.map(r=>`<div class="seedrow"><b>${esc(r.name||"Neighbor")}</b><div class="quick" style="flex-wrap:wrap;overflow:visible">${(r.seeds||[]).map(id=>{const p=PLANTS.find(x=>x.id===id);if(!p)return"";const q=sent(uid+"_"+r.id+"_"+id);return q?`<button disabled>${esc(p.n)} · ${q.status==="done"?"✓ shared":"asked"}</button>`:`<button data-act="seedask" data-to="${r.id}" data-plant="${id}" data-name="${esc(r.name||"")}">Ask: ${esc(p.n)}</button>`}).join("")}</div></div>`).join("");
+  }else h+=`<p class="small muted">No neighbors have listed seeds to share yet. Be the first!</p>`;
+  if(askDraft)h+=`<form id="seedForm" class="note small" style="display:flex;flex-direction:column;gap:8px"><b>Ask ${esc(askDraft.name||"your neighbor")} for ${esc((PLANTS.find(x=>x.id===askDraft.plant)||{}).n||"seeds")}</b>
+    <input type="text" maxlength="120" value="Could I have a few seeds, please?" aria-label="Short note">
+    <div class="row"><button class="btn" type="submit">Send request</button><button class="btn ghost" type="button" data-act="seedcancel">Cancel</button></div></form>`;
+  if(reqIn.length)h+=`<p class="small"><b>Requests for your seeds:</b></p>`+reqIn.map(q=>{const p=PLANTS.find(x=>x.id===q.plantId)||{n:"seeds"};return `<div class="seedrow"><div><b>${esc(q.fromName||"Neighbor")}</b> asks for <b>${esc(p.n)}</b> seeds${q.note?`: “${esc(q.note)}”`:""}</div><div class="row">${q.status==="done"?"<span class='small muted'>Shared ✓</span>":`<button class="btn" data-act="seeddone" data-id="${q.id}">Mark shared</button>`}<button class="btn ghost" data-act="seeddel" data-id="${q.id}">Remove</button><button class="btn ghost" data-act="seedreport" data-id="${q.id}">Report</button></div></div>`}).join("");
+  return h;
+}
+function seedCard(){
+  const mine=S.seeds||[];
+  return `<section class="card"><div class="eyebrow">🌰 Seed share</div><h2>Save seeds from your natives</h2>
+  <ol class="how"><li><span><b>1.</b> In fall, let flower heads dry on the plant.</span></li><li><span><b>2.</b> Snip them into a paper bag. Label it. Keep it cool and dry.</span></li><li><span><b>3.</b> Sow outdoors in winter. Cold wakes many native seeds.</span></li></ol>
+  <p class="small muted" style="margin-top:10px">Tap the plants you have seeds of, so neighbors see there is seed nearby:</p>
+  <div class="quick" style="flex-wrap:wrap;overflow:visible">${PLANTS.map(p=>`<button data-act="seed" data-id="${p.id}" aria-pressed="${mine.includes(p.id)}" class="${mine.includes(p.id)?"on":""}">${mine.includes(p.id)?"✓ ":""}${esc(p.n)}</button>`).join("")}</div>
+  <label class="row small" style="gap:8px;margin:8px 0"><input type="checkbox" data-act="seedopen" ${S.seedOpen?"checked":""}> Let neighbors ask me for these seeds (shows my user name only)</label>
+  ${seedAsk()}
+  <p class="err small">${esc(seedMsg)}</p>
+  <div class="note small">Never share your address, phone or email in a request. Meet in a public place. Under 18? Ask a grown-up first. Also try garden club, library and Extension seed swaps.</div></section>`;
+}
+function gardenView(){return _gardenView()+(S.planDone?seedCard():"")}
+function _gardenView(){
   let h=(S.planDone?moreTiles():"")+acctCard();
   if(!S.planDone){
     return h+`<section class="card"><h2>Finish your plan first</h2><p class="muted">Pick your sun, pollinators, and plants. Then come back here after planting.</p>
@@ -1197,6 +1223,7 @@ $("#view").addEventListener("submit",async e=>{
     if((S.comments||[]).filter(c=>new Date(c.ts).toLocaleDateString("en-CA")===day).length>=5){msg="That is 5 comments today. Thank you! Please come back tomorrow.";render();return}
     S.comments=[{id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),kind:k,text:t,ts:Date.now(),sent:false,share:!!($("#cShare")&&$("#cShare").checked)},...(S.comments||[])].slice(0,10);
     cDraft="";cShare=false;msg="Thank you! Your comment was sent to the Tech Tridents.";save();render();return}
+  if(e.target.id==="seedForm"){e.preventDefault();sendSeedReq(e.target);return}
   if(e.target.id==="zipForm"){
     const changing=S.planDone&&!!S.zip,z=$("#zip").value.trim(),n=hasAcct()?S.name:(($("#nick1")||{}).value||"").trim().slice(0,20);streetDraft=($("#street")&&$("#street").value||"").trim().slice(0,60);
     if(!n){msg="Pick a nickname. Please do not use your real name.";render();return}
@@ -1241,6 +1268,13 @@ function onAct(e){
   else if(a==="method"){const sp=S.plants.find(p=>p.id===id);if(sp){sp.method=v;save();render()}}
   else if(a==="toBuy"){if(S.step<5)S.step=5;vs=5;save();render();scrollTo(0,0)}
   else if(a==="finish"){S.planDone=true;vs=6;save();render();scrollTo(0,0)}
+  else if(a==="seed"){S.seeds=S.seeds||[];const i=S.seeds.indexOf(b.dataset.id);if(i>=0)S.seeds.splice(i,1);else if(S.seeds.length<8)S.seeds.push(b.dataset.id);else msg="Up to 8 plants.";save();render()}
+  else if(a==="seedopen"){S.seedOpen=!!b.checked;save();render()}
+  else if(a==="seedask"){askDraft={to:b.dataset.to,plant:b.dataset.plant,name:b.dataset.name};seedMsg="";render()}
+  else if(a==="seedcancel"){askDraft=null;render()}
+  else if(a==="seeddone"&&fb&&db){fb.updateDoc(fb.doc(fsDb,"seedRequests/"+b.dataset.id),{status:"done"}).catch(()=>{})}
+  else if(a==="seeddel"&&fb&&db){fb.deleteDoc(fb.doc(fsDb,"seedRequests/"+b.dataset.id)).catch(()=>{})}
+  else if(a==="seedreport"&&fb&&db){fb.updateDoc(fb.doc(fsDb,"seedRequests/"+b.dataset.id),{reported:true}).then(()=>{seedMsg="Reported. Thank you. The team will look.";render()}).catch(()=>{})}
   else if(a==="edit"){S.planDone=false;vs=4;tab="plan";save();render()}
   else if(a==="mailok"){S.mailPending="";save();render()}
   else if(a==="focus"){mapFocus=v;mapFit=true;render()}
@@ -1353,6 +1387,23 @@ function inviteAct(a,box){
   else if(a==="invwa"){window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank","noopener")}
   else if(a==="invcopy"){(navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(()=>{msg="Message copied. Paste it in a text or chat."; render()}).catch(()=>{msg="Could not copy. Use Text or WhatsApp instead.";render()})}
 }
+let reqIn=[],reqOut=[],askDraft=null,seedMsg="";
+function subSeedReq(){
+  if(!(fb&&db&&uid))return;
+  const f=(k,set)=>fb.onSnapshot(fb.query(fb.collection(fsDb,"seedRequests"),fb.where(k,"==",uid),fb.limit(50)),s=>{set(s.docs.map(d=>({id:d.id,...d.data()})));if(tab==="garden")render()},()=>{});
+  f("toUid",x=>{reqIn=x});f("fromUid",x=>{reqOut=x});
+}
+const BAD_NOTE=/https?:|www\.|\.com|@|\d{7,}|\d{3}[\s.\-]\d{3,4}/i;
+async function sendSeedReq(form){
+  const note=(form.querySelector("input").value||"").replace(/\s+/g," ").trim().slice(0,120);
+  if(BAD_NOTE.test(note)){seedMsg="Please leave out links, emails and phone numbers.";render();return}
+  const d=askDraft;if(!d||!(fb&&db&&uid)){seedMsg="Sign in to send requests.";render();return}
+  try{
+    await fb.setDoc(fb.doc(fsDb,"seedRequests/"+uid+"_"+d.to+"_"+d.plant),{fromUid:uid,toUid:d.to,plantId:d.plant,fromName:S.name,note,status:"open",ts:Date.now()});
+    seedMsg="Request sent! You will see the answer here.";askDraft=null}
+  catch(e){seedMsg="Could not send. You may have already asked for this one."}
+  render();
+}
 function subInvitees(){
   if(!(fb&&db&&uid))return;
   fb.onSnapshot(fb.query(fb.collection(fsDb,"players"),fb.where("invitedBy","==",uid),fb.limit(50)),s=>{
@@ -1447,7 +1498,7 @@ function migratePin(){if(S.pin&&S.pin.map==="jp"){S.pin=null;S.pinned=true;lsSet
       players=s.docs.map(d=>({id:d.id,...d.data()}));
       if(tab==="board")render();
     },()=>{mode="local";foot()});
-    subNearby();subInvitees();
+    subNearby();subInvitees();subSeedReq();
     render();
   })();
 })();
