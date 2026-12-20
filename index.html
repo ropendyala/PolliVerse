@@ -201,6 +201,38 @@ details.more>summary{cursor:pointer;font-weight:700;list-style:none;padding:4px 
 details.more>summary::-webkit-details-marker{display:none}
 details.more>summary::after{content:" ▾";color:var(--muted)}details.more[open]>summary::after{content:" ▴"}
 .how{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}.how li{display:flex;flex-direction:column}.how span{color:var(--muted);font-size:.92rem}
+
+@media (prefers-reduced-motion:no-preference){
+  #view>.card:nth-child(2){animation-delay:.06s}#view>.card:nth-child(3){animation-delay:.12s}#view>.card:nth-child(4){animation-delay:.18s}
+  .card{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}@keyframes rise{from{opacity:0;transform:translateY(14px) scale(.98)}}
+  .btn{transition:transform .15s,box-shadow .15s}.btn:active{transform:scale(.95)}.btn:hover{transform:translateY(-1px)}
+  .pulse{animation:pulse 2.2s ease-in-out infinite}@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(47,107,60,.45)}50%{box-shadow:0 0 0 10px rgba(47,107,60,0)}}
+  .etile{transition:transform .2s}.etile:hover,.etile:active{transform:translateY(-3px) scale(1.03)}
+  .flow{animation:flow 1.4s linear infinite}@keyframes flow{to{stroke-dashoffset:-14}}
+  .ring{transform-box:fill-box;transform-origin:center;animation:ring 1.8s ease-in-out infinite}@keyframes ring{50%{transform:scale(1.25)}}
+  .heroart>*{animation:sway 4s ease-in-out infinite;transform-origin:bottom center}.heroart>*:nth-child(2){animation-delay:.6s}.heroart>*:nth-child(3){animation-delay:1.2s}
+  @keyframes sway{50%{transform:rotate(3deg) translateY(-2px)}}
+  .bf{animation:flit 3.5s ease-in-out infinite}@keyframes flit{50%{transform:translate(-6px,-8px) rotate(-8deg)}}
+  .mo.on{animation:pop .5s both}@keyframes pop{from{transform:scale(.6);opacity:0}}
+}
+.hwy{width:100%;display:block;margin:8px 0;border-radius:14px;background:rgba(255,255,255,.45)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .hwy{background:rgba(0,0,0,.25)}}
+:root[data-theme="dark"] .hwy{background:rgba(0,0,0,.25)}
+
+nav .in{position:relative}
+nav button{position:relative;z-index:1}
+nav button[aria-selected="true"]{background:transparent!important}
+.navpill{position:absolute;top:0;bottom:0;left:0;width:0;border-radius:14px;background:var(--soft);z-index:0;pointer-events:none}
+nav button[aria-selected="true"] svg{stroke-width:2.2}
+@media (prefers-reduced-motion:no-preference){
+  .navpill{transition:transform .4s cubic-bezier(.3,1.4,.4,1),width .4s cubic-bezier(.3,1.4,.4,1)}
+  nav button{transition:color .25s,transform .15s}nav button:active{transform:scale(.88)}
+  nav button.bounce svg{animation:tabbounce .55s cubic-bezier(.3,1.6,.5,1)}
+  @keyframes tabbounce{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-7px) scale(1.25) rotate(-8deg)}70%{transform:translateY(1px) scale(.95)}100%{transform:none}}
+  nav button[aria-selected="true"] b,nav button[aria-selected="true"] span{animation:none}
+  #view.slideR>*{animation:slideR .45s cubic-bezier(.2,.8,.2,1) both}#view.slideL>*{animation:slideL .45s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes slideR{from{opacity:0;transform:translateX(40px)}}@keyframes slideL{from{opacity:0;transform:translateX(-40px)}}
+}
 .pgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
 .pgrid.pg5{grid-template-columns:repeat(5,1fr);gap:8px}
 .pcell{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px}
@@ -374,7 +406,7 @@ function needImg(q){
     IMG[q]=d&&(d.medium_url||d.url)?{u:(d.medium_url||d.url).replace("/medium.","/small."),a:d.attribution||"iNaturalist"}:null;
     try{localStorage.setItem("polliverse.imgs",JSON.stringify(IMG))}catch(e){}hydrateImgs()}).catch(()=>{delete imgBusy[q]});
 }
-const USE_PHOTOS=false;
+const USE_PHOTOS=true;
 function hydrateImgs(){
   if(!USE_PHOTOS)return;
   document.querySelectorAll(".rimg:not([data-done])").forEach(el=>{
@@ -424,7 +456,7 @@ function award(key,label,pts){S.pts+=pts;S.ledger.unshift({key,label,pts,ts:Date
 function head(){$("#ptsChip").textContent="🌱 "+S.pts+" points";$("#ptsChip").style.display=gate?"none":"";const w=$("#welcome");if(w)w.textContent=gate?"Welcome!":"Welcome, "+S.name+"!"}
 function foot(){$("#foot").textContent=(mode==="shared"
   ?"Connected. Your progress is saved and the leaderboard shows everyone using PolliVerse."
-  :"Saved in this browser only. The shared leaderboard is not connected right now."+(lastErr?" Last problem: "+lastErr+".":""))+" Tip: add PolliVerse to your home screen to use it like an app."}
+  :"Saved in this browser only. The shared leaderboard is not connected right now."+(lastErr?" Last problem: "+lastErr+".":""))+" Tip: add PolliVerse to your home screen to use it like an app. Photos: iNaturalist community, CC licenses."}
 
 /* ---------- Plan flow ---------- */
 const STEPLBL=["ZIP code","Sun","Pollinators","Plants","Where to buy"];
@@ -584,24 +616,18 @@ function authErr(e){
   if(c==="auth/network-request-failed")return"No connection. Check your internet and try again.";
   return"Something went wrong. Please try again.";
 }
-const HOW=`<section class="card"><h2>How it works</h2><ol class="how"><li><b>1. Plan</b><span>ZIP code, sun, pollinators, plants, where to buy.</span></li><li><b>2. Plant</b><span>Plant them, then upload a picture.</span></li><li><b>3. Pin</b><span>Drop a pin so neighbors see your yard.</span></li><li><b>4. Connect</b><span>Open the Corridor map to see pins and gaps.</span></li></ol></section>`;
+const ABOUT=`<section class="card homehero about"><div class="eyebrow">About me</div>
+  <h1>PolliVerse</h1>
+  <p>This app helps pollinators. We are building a <b>highway for butterflies, bees and hummingbirds</b> across North Carolina, one yard at a time.</p>
+  <svg class="hwy" viewBox="0 0 320 120" role="img" aria-label="A butterfly flying along a highway of yards with one gap to fill">
+    <path id="hp" d="M20 85 C60 20 100 20 140 60 S 210 100 230 60 S 290 30 300 70" fill="none" stroke="#2F6B3C" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 12" class="flow"/>
+    ${[[20,85],[78,38],[140,60],[300,70]].map(c=>`<circle cx="${c[0]}" cy="${c[1]}" r="9" fill="#2F6B3C" stroke="#fff" stroke-width="3"/>`).join("")}
+    <circle class="ring" cx="232" cy="62" r="13" fill="#fff" fill-opacity=".7" stroke="#C77A00" stroke-width="3"/>
+    <text x="232" y="100" text-anchor="middle" font-size="11" font-weight="700" fill="#C77A00">Gap: plant here</text>
+    <g><text font-size="22" text-anchor="middle" dy="-6">🦋</text><animateMotion dur="7s" repeatCount="indefinite" rotate="0"><mpath href="#hp"/></animateMotion></g></svg>
+  <p>The map <b>finds the gaps</b> between yards. You help by <b>planting native plants</b> there, so the highway connects.</p></section>`;
 function previewView(){
-  const ids=["butterfly-weed","purple-coneflower","mountain-mint","sweet-goldenrod"];
-  const pl=ids.map(id=>PLANTS.find(x=>x.id===id)).filter(Boolean);
-  const svg=`<svg viewBox="0 0 300 140" width="100%" role="img" aria-label="Sample corridor: three linked yards, a gap, and two more yards" style="border-radius:14px;background:var(--soft)">
-    <line x1="40" y1="95" x2="95" y2="55" stroke="#2F6B3C" stroke-width="5" stroke-linecap="round"/><line x1="95" y1="55" x2="150" y2="85" stroke="#2F6B3C" stroke-width="5" stroke-linecap="round"/>
-    <line x1="150" y1="85" x2="215" y2="60" stroke="#C77A00" stroke-width="5" stroke-dasharray="8 8" stroke-linecap="round"/>
-    <line x1="215" y1="60" x2="265" y2="95" stroke="#2F6B3C" stroke-width="5" stroke-linecap="round"/>
-    <circle cx="182" cy="72" r="14" fill="#fff" fill-opacity=".8" stroke="#C77A00" stroke-width="3"/>
-    ${[[40,95],[95,55],[150,85],[215,60],[265,95]].map(c=>`<circle cx="${c[0]}" cy="${c[1]}" r="9" fill="#2F6B3C" stroke="#fff" stroke-width="3"/>`).join("")}
-    <text x="182" y="116" text-anchor="middle" font-size="12" font-weight="700" fill="#C77A00">Gap: plant here</text></svg>`;
-  return `<section class="card homehero"><div class="eyebrow">Welcome</div><h1>About PolliVerse</h1><p>Made by 5 kids on the Tech Tridents FLL team. We help pollinators find food from yard to yard across North Carolina.</p></section>
-  ${HOW}
-  <section class="card"><h2>🌱 Native plants for your yard</h2><div class="pgrid">${pl.map(p=>`<div class="pcell">${plantArt(p.id,64)}<b>${esc(p.n)}</b><small>${esc(p.bloom||"")}</small></div>`).join("")}</div></section>
-  ${bloomCard(ids)}
-  <section class="card"><h2>🐝 ${Object.keys(POLL).length} pollinators to help</h2><div class="pgrid pg5">${Object.keys(POLL).map(k=>`<div class="pcell">${BUG[k]}<small>${esc(POLL[k].label)}</small></div>`).join("")}</div></section>
-  <section class="card"><h2>🗺️ A live corridor map</h2>${svg}<p class="small muted">Green = linked yards. Dashed = gaps to fill. Pin yours after you plant.</p></section>
-  <div class="stickybar" style="gap:8px"><button class="btn" data-act="authmode" data-v="create">Start planning →</button><button class="btn ghost" data-act="authmode" data-v="signin">I have a name</button></div>`;
+  return ABOUT+`<div class="stickybar" style="gap:8px"><button class="btn pulse" data-act="authmode" data-v="create">Start planning →</button><button class="btn ghost" data-act="authmode" data-v="signin">I have a name</button></div>`;
 }
 function authView(){
   if(authMode==="preview")return previewView();
@@ -615,13 +641,13 @@ function authView(){
     <input type="text" id="aName" maxlength="${c?20:80}" autocomplete="username" autocapitalize="none" placeholder="BeeBuddy" value="${esc(authName)}">
     <label class="small muted" for="aPass">Passcode (6 or more)</label>
     <input type="password" id="aPass" maxlength="40" autocomplete="${c?"new-password":"current-password"}">
-    ${c?`<label class="small muted" for="aMail">Recovery email (optional)</label>
-    <input type="email" id="aMail" maxlength="80" autocomplete="email" placeholder="Parent's email if under 13" value="${esc(authMail)}">`:""}
+    ${c?`<label class="small muted" for="aMail">Email (to reset your passcode)</label>
+    <input type="email" id="aMail" maxlength="80" required autocomplete="email" placeholder="Parent's email if under 13" value="${esc(authMail)}">`:""}
     <div class="row"><button class="btn" type="submit" ${authBusy?"disabled":""}>${authBusy?"One moment...":c?"Create my name":"Sign in"}</button></div>
     <p class="err" role="status">${esc(authMsg)}</p>
     ${/FBAN|FBAV|Instagram|Line\//.test(navigator.userAgent)?`<p class="note small">Tip: this looks like an in-app browser, which may forget you. Tap the ⋯ menu and choose <b>Open in browser</b> to stay signed in.</p>`:""}
     <div class="row"><button class="btn ghost" type="button" data-act="preview">ℹ️ About PolliVerse</button></div>
-    <p class="small muted">${c?"Letters, numbers, . _ - only. Names are unique. No email needed, but add one to reset a lost passcode.":"Use your name (or email, if you added one) and passcode."}</p>
+    <p class="small muted">${c?"Letters, numbers, . _ - only. Names are unique. Your email lets you reset a lost passcode.":"Use your name (or email, if you added one) and passcode."}</p>
     ${c?"":`<div class="row"><button type="button" class="btn ghost" data-act="authmode" data-v="reset">Forgot passcode?</button></div>`}
   </form>`}</section>`;
 }
@@ -691,6 +717,7 @@ async function authSubmit(form){
   const byMail=form.dataset.m==="signin"&&name.includes("@");
   if(!byMail&&!NAME_RE.test(name)){authMsg="Name: 3 to 20 letters, numbers, . _ or -";render();return}
   if(pass.length<6){authMsg="Passcode needs at least 6 characters.";render();return}
+  if(form.dataset.m==="create"&&form.id!=="claimForm"&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(authMail)){authMsg="Add an email so you can reset your passcode. Kids: use a parent's email.";render();return}
   authBusy=true;authMsg="";render();
   try{
     if(!byMail&&form.id!=="claimForm")try{localStorage.setItem("polliverse.last",name)}catch(e){}
@@ -1011,9 +1038,24 @@ function drawMap(id="map",jp=jpMode()){
 }
 
 /* ---------- Rendering + events ---------- */
+let lastTabIx=-1;
+function navAnim(){
+  const bs=[...document.querySelectorAll("nav button")],ix=bs.findIndex(b=>b.dataset.tab===tab),inn=document.querySelector("nav .in");
+  if(!inn||ix<0)return;
+  let pill=inn.querySelector(".navpill");if(!pill){pill=document.createElement("span");pill.className="navpill";inn.prepend(pill)}
+  const b=bs[ix];pill.style.width=b.offsetWidth+"px";pill.style.transform="translateX("+b.offsetLeft+"px)";
+  if(lastTabIx!==-1&&ix!==lastTabIx){
+    b.classList.remove("bounce");void b.offsetWidth;b.classList.add("bounce");setTimeout(()=>b.classList.remove("bounce"),650);
+    const v=$("#view");v.classList.remove("slideL","slideR");void v.offsetWidth;v.classList.add(ix>lastTabIx?"slideR":"slideL");setTimeout(()=>v.classList.remove("slideL","slideR"),600);
+  }
+  lastTabIx=ix;
+}
+window.addEventListener("resize",()=>{try{navAnim()}catch(e){}});
 function render(){
+  {const nv=document.querySelector("nav");if(nv)nv.style.display=gate?"none":""}
   if(gate){$("#view").innerHTML=authView();$("#bottom")&&($("#bottom").innerHTML="");head();hydrateImgs();return}
   document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab));
+  navAnim();
   $("#view").innerHTML={home:homeView,plan:planView,garden:gardenView,board:boardView,map:mapView,talk:talkView,pics:picsView}[tab]();
   head();foot();heroArt();hydrateImgs();if(tab==="map"){if(jpMode())drawMap();else drawLeaflet("lmap",true)}renderBottom();
   ["map","map2"].forEach(cid=>{const c=$("#"+cid);if(!c)return;
@@ -1170,17 +1212,11 @@ function homeView(){
     [sighted,"🦋","Log a pollinator sighting","+20 points","garden"],
     [invited,"💌","Invite a friend","+10 points when they join","garden"]].map(m=>m.length===6?[m[0],m[1],m[2],m[3],m[5]]:m);
   const left=missions.filter(m=>!m[0]).length;
-  return `<section class="card homehero"><div class="eyebrow">About PolliVerse</div>
-    <h1>Small yards,<br>big flutter.</h1>
-    <p>Made by 5 kids on the Tech Tridents FLL team. We help pollinators find food from yard to yard across North Carolina.</p>
-    <div class="row"><button class="btn" data-act="tab" data-t="${S.planDone?"garden":"plan"}">${S.planDone?"Open My Garden":"Explore your plan"} &rarr;</button></div></section>
+  return `${ABOUT.replace("</section>",`<div class="row"><button class="btn pulse" data-act="tab" data-t="${S.planDone?"garden":"plan"}">${S.planDone?"Open My Garden":"Start planning"} &rarr;</button></div></section>`)}
   ${mailNote()}
-  ${HOW}
   ${(()=>{const nx=missions.find(m=>!m[0]);return nx?`<section class="card"><div class="eyebrow">🌱 Next step</div><ul class="miss"><li><span class="em" aria-hidden="true">${nx[1]}</span><div class="tx"><b>${nx[2]}</b><small>${nx[3]}</small></div><button class="btn" data-act="tab" data-t="${nx[4]}">Go</button></li></ul><p class="small muted">${left} to go. +points each.</p></section>`:`<section class="card"><h2>All steps done 🐝</h2><p class="muted">Thank you for helping pollinators!</p></section>`})()}
   <section class="card"><div class="etiles">${tiles.map(t=>`<button class="etile" data-act="tab" data-t="${t[0]}"><span class="em" aria-hidden="true">${t[1]}</span><b>${t[2]}</b><span>${esc(t[3])}</span></button>`).join("")}</div></section>
-  ${isWinter()?`<details class="card more"><summary>❄️ Winter plan</summary>${winterCard().replace('<section class="card winter">','<div class="winter" style="border:0;padding:0;background:none">').replace(/<\/section>$/,'</div>')}</details>`:""}
-  ${S.plants.length?`<details class="card more"><summary>🌸 Bloom chain</summary>${bloomCard().replace('<section class="card bloomcard">','<div>').replace(/<\/section>$/,'</div>')}</details>`:""}
-  <details class="card more"><summary>📍 ${esc(S.zip||"No ZIP")}${S.loc&&S.loc.n?" · "+esc(S.loc.n):""} · change</summary><div class="row"><button class="btn ghost" data-act="chzip">Change</button><button class="btn ghost" data-act="tab" data-t="map">Find street</button></div></details>`;
+`;
 }
 
 /* ---------- Invite a friend ---------- */
