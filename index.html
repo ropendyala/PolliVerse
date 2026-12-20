@@ -215,6 +215,9 @@ details.more>summary::after{content:" ▾";color:var(--muted)}details.more[open]
   .bf{animation:flit 3.5s ease-in-out infinite}@keyframes flit{50%{transform:translate(-6px,-8px) rotate(-8deg)}}
   .mo.on{animation:pop .5s both}@keyframes pop{from{transform:scale(.6);opacity:0}}
 }
+.pstrip{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0}.pstrip .pcell{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px}.pstrip small{font-size:.68rem;line-height:1.15;color:var(--muted)}.pstrip .rimg.ico{width:50px;height:44px;border-radius:12px}
+@media (prefers-reduced-motion:no-preference){.pstrip .pcell{animation:rise .5s both}.pstrip .pcell:nth-child(2n){animation-delay:.1s}.pstrip .pcell:nth-child(3n){animation-delay:.2s}}
+.quick{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}.quick::-webkit-scrollbar{display:none}.quick button{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);color:var(--ink,inherit);border-radius:999px;padding:8px 14px;font-weight:700;font-size:.85rem;white-space:nowrap}
 .hwy{width:100%;display:block;margin:8px 0;border-radius:14px;background:rgba(255,255,255,.45)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .hwy{background:rgba(0,0,0,.25)}}
 :root[data-theme="dark"] .hwy{background:rgba(0,0,0,.25)}
@@ -260,11 +263,9 @@ nav button[aria-selected="true"] svg{stroke-width:2.2}
     <div class="pts" id="ptsChip" aria-live="polite">0 pts</div>
   </header>
   <nav role="tablist" aria-label="Sections"><div class="in">
-    <button role="tab" data-tab="home" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-6h4v6"/></svg>About</button>
-    <button role="tab" data-tab="plan" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-9"/><path d="M12 12C12 7 8 5 4 5c0 4 3 7 8 7Z"/><path d="M12 14c0-4 3-6 8-6 0 4-3 6-8 6Z"/></svg>Plan</button>
-    <button role="tab" data-tab="garden" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="3"/><path d="M12 3v3M12 12v3M6 9h3M15 9h3M7.8 4.8l2 2M14.2 11.2l2 2M16.2 4.8l-2 2M9.8 11.2l-2 2"/><path d="M8 21h8l-1-6H9Z"/></svg>My Garden</button>
-    <button role="tab" data-tab="board" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0Z"/><path d="M8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4"/><path d="M12 13v4M8 20h8M10 17h4"/></svg>Leaders</button>
-    <button role="tab" data-tab="map" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Corridor</button>
+    <button role="tab" data-tab="home" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-6h4v6"/></svg>About Me</button>
+    <button role="tab" data-tab="plan" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-9"/><path d="M12 12C12 7 8 5 4 5c0 4 3 7 8 7Z"/><path d="M12 14c0-4 3-6 8-6 0 4-3 6-8 6Z"/></svg>Start Planning</button>
+    <button role="tab" data-tab="map" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Corridor Map</button>
   </div></nav>
   <main id="view"></main>
   <div id="bottom"></div>
@@ -476,9 +477,13 @@ function locCard(){
   return `<section class="card"><div class="note"><b>📍 Map location:</b> ${locNote.ok?`Your live corridor map is now centered on <b>${esc(locNote.name)}</b>${locNote.miles>40?` (about ${locNote.miles} miles from ZIP ${esc(S.zip)}, so check that is what you meant)`:""}.`:"We could not find that street, so the map stays on your ZIP area. Try the street with its town, like Oak St, Apex."}
   <div class="row" style="margin-top:8px"><button class="btn ghost" data-act="chzip">Change</button><button class="btn ghost" data-act="locok">OK</button></div></div></section>`;
 }
+function moreTiles(){
+  const t=[["garden","🌷","My Garden"],["board","🏆","Leaders"],["pics","📸","Pictures"],["talk","💬","Feedback"]];
+  return `<div class="quick" role="navigation" aria-label="More">${t.map(x=>`<button data-act="tab" data-t="${x[0]}">${x[1]} ${x[2]}</button>`).join("")}</div>`;
+}
 function planView(){
-  if(S.planDone&&vs>=6)return donePlan();
-  let h=mailNote()+stepper()+locCard()+(isWinter()&&vs<4&&vs>1?winterCard():"");
+  if(S.planDone&&vs>=6)return moreTiles()+donePlan();
+  let h=mailNote()+moreTiles()+stepper()+locCard()+(isWinter()&&vs<4&&vs>1?winterCard():"");
   if(vs===1){
     h+=`${S.invitedByName&&!S.zip?`<section class="card"><div class="note"><b>${esc(S.invitedByName)}</b> invited you to PolliVerse.${S.gapHint?" There is a gap in the pollinator corridor near them that you may be able to help close.":""} Enter your ZIP code to join.</div></section>`:""}
     <section class="card"><h2>Welcome to PolliVerse</h2>
@@ -508,7 +513,7 @@ function planView(){
     const list=PLANTS.filter(matches).filter(p=>!wsOnly||p.ws).map(p=>({p,k:p.att.filter(a=>S.poll.includes(a)).length})).sort((a,b)=>b.k-a.k||a.p.n.localeCompare(b.p.n));
     h+=`<section class="card"><h2>Apex native plants for you</h2>
     <p class="muted">${list.length} plants. Tap <b>Select</b>, then <b>Continue</b>.</p>
-    ${isWinter()?`<div class="row"><button class="btn ${wsOnly?"":"ghost"}" data-act="winterPlants">❄️ Start indoors now</button><button class="btn ${wsOnly?"ghost":""}" data-act="wsall">All plants</button></div>`:""}
+    ${isWinter()?`<div class="row"><button class="btn ${wsOnly?"":"ghost"}" data-act="winterPlants">❄️ Sow in soil now</button><button class="btn ${wsOnly?"ghost":""}" data-act="wsall">All plants</button></div>`:""}
     ${regionNote()?`<div class="note small"><b>Heads up:</b> ${esc(regionNote())} Check with your <a href="https://plants.ces.ncsu.edu/" target="_blank" rel="noopener">NC State Extension Plant Toolbox</a> or your county Extension office.</div>`:""}
     </section>`+bloomCard();
     h+=list.map(({p})=>plantCard(p)).join("");
@@ -536,14 +541,16 @@ function bloomCard(ids){
   <div class="months">${MON.map((m,i)=>`<span class="mo ${cov.has(i)?"on":season.includes(i)?"gap":"rest"}">${m[0]}<small>${m}</small></span>`).join("")}</div>
   <p class="small muted">${sel.length?tip:"Pick plants to see when pollinators get fed."} <span class="muted">Dec–Mar: bees rest. Leave stems!</span></p></section>`;
 }
-const WTASKS=[["leaves","🍂","Leave leaves and stems","Many bees overwinter inside them"],["hotel","🏠","Make a bee hotel","Drill holes in untreated wood"],["jug","🥛","Winter-sow a seed jug","Cold weather wakes native seeds"],["pledge","📅","Pledge a spring spot","Pick where it will go"]];
+const WTASKS=[["sow","🌱","Sow native seeds in bare soil","Press seeds into loose ground. Winter cold wakes them for spring."],["leaves","🍂","Leave leaves and dry stems until spring","Bees and butterflies are sleeping inside. Skip the cleanup."],["hotel","🏠","Make a bee hotel","Drill small holes in untreated wood and hang it in the sun. Solitary bees nest inside."],["jug","🥛","No yard? Sow seeds in a jug","Cut a milk jug, add soil and seeds, leave it outside. Cold wakes the seeds."]];
 const isWinter=()=>{const m=new Date().getMonth();return m>=10||m<=1};
+const MON_FULL=["January","February","March","April","May","June","July","August","September","October","November","December"];
 function winterCard(){
   const done=S.winter||[],left=WTASKS.filter(t=>!done.includes(t[0])).length;
-  return `<section class="card winter"><div class="eyebrow">❄️ Winter plan</div><h2>Pollinators sleep. You can still help.</h2>
-  <p class="muted small">${left?left+" winter jobs left, +10 points each.":"All winter jobs done. See you in spring! 🌷"}</p>
+  return `<section class="card winter"><div class="eyebrow">❄️ Winter plan · ${MON_FULL[new Date().getMonth()]}</div><h2>Plant natives now.</h2>
+  <p class="muted small">Native seeds can sprout outdoors in winter. ${left?left+" jobs left, +10 points each.":"All winter jobs done. See you in spring! 🌷"}</p>
   <ul class="miss">${WTASKS.map(t=>{const d=done.includes(t[0]);return `<li class="${d?"done":""}"><span class="em" aria-hidden="true">${t[1]}</span><div class="tx"><b>${t[2]}</b><small>${t[3]}</small></div>${d?'<span class="ck">&#10003;</span>':`<button class="btn ghost" style="padding:8px 16px" data-act="wtask" data-id="${t[0]}">Done</button>`}</li>`}).join("")}</ul>
-  <div class="row"><button class="btn" data-act="winterPlants">🌱 Plants to start indoors</button></div></section>`;
+  <div class="row"><button class="btn" data-act="winterPlants">🌱 Seeds to sow now</button></div>
+  <p class="small muted">Spring planting starts in March.</p></section>`;
 }
 function plantCard(p){
   const sp=S.plants.find(x=>x.id===p.id), on=!!sp;
@@ -557,10 +564,10 @@ function plantCard(p){
       <div><dt>Height</dt><dd>${p.h}</dd></div><div><dt>Maintenance</dt><dd>${p.m}</dd></div>
       <div><dt>Life cycle</dt><dd>${p.c}</dd></div><div><dt>Where to plant</dt><dd>${potTxt}</dd></div></dl>
     <p class="small muted">${esc(p.note)}</p></details>
-    <p class="small"><b>Blooms:</b> ${p.bloom}${p.ws?" · ❄️ Seeds can start in winter":""}</p>
+    <p class="small"><b>Blooms:</b> ${p.bloom}${p.ws?" · ❄️ Seeds can be sown outdoors in winter":""}</p>
     ${on?`<div class="row"><span class="small">Plant in:</span><div class="seg" role="group" aria-label="Soil or pot">
       <button data-act="method" data-id="${p.id}" data-v="soil" aria-pressed="${sp.method==="soil"}">Soil</button>
-      <button data-act="method" data-id="${p.id}" data-v="pot" aria-pressed="${sp.method==="pot"}" ${p.pots==="no"?"disabled":""}>Pot</button>${p.ws?`<button data-act="method" data-id="${p.id}" data-v="indoor" aria-pressed="${sp.method==="indoor"}">Seeds indoors</button>`:""}</div></div>`:""}
+      <button data-act="method" data-id="${p.id}" data-v="pot" aria-pressed="${sp.method==="pot"}" ${p.pots==="no"?"disabled":""}>Pot</button>${p.ws?`<button data-act="method" data-id="${p.id}" data-v="indoor" aria-pressed="${sp.method==="indoor"}">Seeds indoors (optional)</button>`:""}</div></div>`:""}
   </article>`;
 }
 
@@ -571,7 +578,7 @@ function buyView(){
   const q=encodeURIComponent("native plant nursery near "+S.zip);
   return `<section class="card"><h2>Where to buy near ${S.zip}</h2>
     <h3>Your shopping list</h3>
-    <ul class="plain">${S.plants.map(sp=>{const p=PLANTS.find(x=>x.id===sp.id);return `<li><b>${esc(p.n)}</b> <span class="muted">(${esc(p.l)}), ${sp.method==="indoor"?"start seeds indoors or in a winter-sow jug":sp.method==="pot"?"plant in a pot":"plant in soil"}</span></li>`}).join("")}</ul>
+    <ul class="plain">${S.plants.map(sp=>{const p=PLANTS.find(x=>x.id===sp.id);return `<li><b>${esc(p.n)}</b> <span class="muted">(${esc(p.l)}), ${sp.method==="indoor"?"start seeds indoors or in a winter-sow jug":sp.method==="pot"?"plant in a pot":(p.ws&&isWinter()?"sow seeds in the ground now":"plant in soil")}</span></li>`}).join("")}</ul>
     <div class="note small">Ask for plants grown without neonicotinoid pesticides. Those can harm the bees and butterflies you are trying to help.</div></section>
     <section class="card"><h3>Native plant sources, nearest first</h3>
     ${shops.slice(0,3).map(shopRow).join("")}
@@ -618,7 +625,8 @@ function authErr(e){
 }
 const ABOUT=`<section class="card homehero about"><div class="eyebrow">About me</div>
   <h1>PolliVerse</h1>
-  <p>This app helps pollinators. We are building a <b>highway for butterflies, bees and hummingbirds</b> across North Carolina, one yard at a time.</p>
+  <p>This app helps pollinators. We are building a <b>highway for ${Object.keys(POLL).length} kinds of pollinators</b> across North Carolina, one yard at a time.</p>
+  <div class="pstrip">${Object.keys(POLL).map(k=>`<div class="pcell">${BUG[k]}<small>${POLL[k].label}</small></div>`).join("")}</div>
   <svg class="hwy" viewBox="0 0 320 120" role="img" aria-label="A butterfly flying along a highway of yards with one gap to fill">
     <path id="hp" d="M20 85 C60 20 100 20 140 60 S 210 100 230 60 S 290 30 300 70" fill="none" stroke="#2F6B3C" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 12" class="flow"/>
     ${[[20,85],[78,38],[140,60],[300,70]].map(c=>`<circle cx="${c[0]}" cy="${c[1]}" r="9" fill="#2F6B3C" stroke="#fff" stroke-width="3"/>`).join("")}
@@ -1038,9 +1046,10 @@ function drawMap(id="map",jp=jpMode()){
 }
 
 /* ---------- Rendering + events ---------- */
+const navTab=()=>["home","plan","map"].includes(tab)?tab:"plan";
 let lastTabIx=-1;
 function navAnim(){
-  const bs=[...document.querySelectorAll("nav button")],ix=bs.findIndex(b=>b.dataset.tab===tab),inn=document.querySelector("nav .in");
+  const bs=[...document.querySelectorAll("nav button")],ix=bs.findIndex(b=>b.dataset.tab===navTab()),inn=document.querySelector("nav .in");
   if(!inn||ix<0)return;
   let pill=inn.querySelector(".navpill");if(!pill){pill=document.createElement("span");pill.className="navpill";inn.prepend(pill)}
   const b=bs[ix];pill.style.width=b.offsetWidth+"px";pill.style.transform="translateX("+b.offsetLeft+"px)";
@@ -1054,7 +1063,7 @@ window.addEventListener("resize",()=>{try{navAnim()}catch(e){}});
 function render(){
   {const nv=document.querySelector("nav");if(nv)nv.style.display=gate?"none":""}
   if(gate){$("#view").innerHTML=authView();$("#bottom")&&($("#bottom").innerHTML="");head();hydrateImgs();return}
-  document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab));
+  document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===navTab()));
   navAnim();
   $("#view").innerHTML={home:homeView,plan:planView,garden:gardenView,board:boardView,map:mapView,talk:talkView,pics:picsView}[tab]();
   head();foot();heroArt();hydrateImgs();if(tab==="map"){if(jpMode())drawMap();else drawLeaflet("lmap",true)}renderBottom();
@@ -1212,11 +1221,8 @@ function homeView(){
     [sighted,"🦋","Log a pollinator sighting","+20 points","garden"],
     [invited,"💌","Invite a friend","+10 points when they join","garden"]].map(m=>m.length===6?[m[0],m[1],m[2],m[3],m[5]]:m);
   const left=missions.filter(m=>!m[0]).length;
-  return `${ABOUT.replace("</section>",`<div class="row"><button class="btn pulse" data-act="tab" data-t="${S.planDone?"garden":"plan"}">${S.planDone?"Open My Garden":"Start planning"} &rarr;</button></div></section>`)}
-  ${mailNote()}
-  ${(()=>{const nx=missions.find(m=>!m[0]);return nx?`<section class="card"><div class="eyebrow">🌱 Next step</div><ul class="miss"><li><span class="em" aria-hidden="true">${nx[1]}</span><div class="tx"><b>${nx[2]}</b><small>${nx[3]}</small></div><button class="btn" data-act="tab" data-t="${nx[4]}">Go</button></li></ul><p class="small muted">${left} to go. +points each.</p></section>`:`<section class="card"><h2>All steps done 🐝</h2><p class="muted">Thank you for helping pollinators!</p></section>`})()}
-  <section class="card"><div class="etiles">${tiles.map(t=>`<button class="etile" data-act="tab" data-t="${t[0]}"><span class="em" aria-hidden="true">${t[1]}</span><b>${t[2]}</b><span>${esc(t[3])}</span></button>`).join("")}</div></section>
-`;
+  return `${ABOUT.replace("</section>",`<div class="row"><button class="btn pulse" data-act="tab" data-t="plan">Start planning &rarr;</button></div></section>`)}
+  ${mailNote()}`;
 }
 
 /* ---------- Invite a friend ---------- */
