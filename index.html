@@ -501,7 +501,7 @@ function locCard(){
 }
 function moreTiles(){
   const t=[["garden","🌷","My Garden"],["board","🏆","Leaders"],["pics","📸","Pictures"],["talk","💬","Feedback"]];
-  return `<div class="quick" role="navigation" aria-label="More">${t.map(x=>`<button data-act="tab" data-t="${x[0]}">${x[1]} ${x[2]}</button>`).join("")}</div>`;
+  return `<div class="quick" role="navigation" aria-label="More">${t.map(x=>`<button data-act="tab" data-t="${x[0]}">${x[1]} ${x[2]}</button>`).join("")}${S.planDone?`<button data-act="edit">✏️ Edit plan</button>`:""}</div>`;
 }
 function planView(){
   if(S.planDone&&vs>=6)return moreTiles()+donePlan();
@@ -791,7 +791,7 @@ function pinNeeds(){
   return n;
 }
 function gardenView(){
-  let h=acctCard();
+  let h=(S.planDone?moreTiles():"")+acctCard();
   if(!S.planDone){
     return h+`<section class="card"><h2>Finish your plan first</h2><p class="muted">Pick your sun, pollinators, and plants. Then come back here after planting.</p>
     <div class="row"><button class="btn" data-act="tab" data-t="plan">Go to Plan</button></div></section>`}
@@ -1087,6 +1087,7 @@ function drawMap(id="map",jp=jpMode()){
 }
 
 /* ---------- Rendering + events ---------- */
+const planLbl=()=>S.planDone?"My Garden":(S.zip||S.step>1)?"Continue Planning":"Start Planning";
 const navTab=()=>["home","plan","map"].includes(tab)?tab:"plan";
 let lastTabIx=-1;
 function navAnim(){
@@ -1119,6 +1120,7 @@ function _render(){
   {const nv=document.querySelector("nav");if(nv)nv.style.display=gate?"none":""}
   if(gate){$("#view").innerHTML=authView();$("#bottom")&&($("#bottom").innerHTML="");head();hydrateImgs();return}
   document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===navTab()));
+  {const pb=document.querySelector("nav [data-tab=plan]");if(pb&&pb.lastChild)pb.lastChild.nodeValue=planLbl()}
   navAnim();
   $("#view").innerHTML={home:homeView,plan:planView,garden:gardenView,board:boardView,map:mapView,talk:talkView,pics:picsView}[tab]();
   head();foot();heroArt();hydrateImgs();if(tab==="map"){if(jpMode())drawMap();else drawLeaflet("lmap",true)}renderBottom();
@@ -1135,7 +1137,7 @@ function _render(){
     msg="";render()});
 }
 function go(t){tab=t;msg="";hideTip();if(t==="pics")loadGallery();render()}
-document.querySelector("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(b.dataset.tab)});
+document.querySelector("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(b.dataset.tab==="plan"&&S.planDone?"garden":b.dataset.tab)});
 
 $("#view").addEventListener("submit",async e=>{
   e.preventDefault();
@@ -1194,7 +1196,7 @@ function onAct(e){
   else if(a==="method"){const sp=S.plants.find(p=>p.id===id);if(sp){sp.method=v;save();render()}}
   else if(a==="toBuy"){if(S.step<5)S.step=5;vs=5;save();render();scrollTo(0,0)}
   else if(a==="finish"){S.planDone=true;vs=6;save();render();scrollTo(0,0)}
-  else if(a==="edit"){S.planDone=false;vs=4;save();render()}
+  else if(a==="edit"){S.planDone=false;vs=4;tab="plan";save();render()}
   else if(a==="mailok"){S.mailPending="";save();render()}
   else if(a==="focus"){mapFocus=v;mapFit=true;render()}
   else if(a==="gapzoom"){const gp=gaps(pins(jpMode(),true))[+b.dataset.i];if(gp){const k=gapLL(gp);setView(k.lat,k.lng,17);mapFocus="gaps";render()}}
@@ -1278,7 +1280,7 @@ function homeView(){
     [sighted,"🦋","Log a pollinator sighting","+20 points","garden"],
     [invited,"💌","Invite a friend","+10 points when they join","garden"]].map(m=>m.length===6?[m[0],m[1],m[2],m[3],m[5]]:m);
   const left=missions.filter(m=>!m[0]).length;
-  return `${ABOUT.replace("</section>",`<div class="row"><button class="btn pulse" data-act="tab" data-t="plan">Start planning &rarr;</button></div></section>`)}
+  return `${ABOUT.replace("</section>",`<div class="row"><button class="btn pulse" data-act="tab" data-t="${S.planDone?"garden":"plan"}">${S.planDone?"Open My Garden":planLbl()} &rarr;</button></div></section>`)}
   ${mailNote()}`;
 }
 
