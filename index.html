@@ -218,6 +218,14 @@ details.more>summary::after{content:" ▾";color:var(--muted)}details.more[open]
 .pstrip{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0}.pstrip .pcell{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px}.pstrip small{font-size:.68rem;line-height:1.15;color:var(--muted)}.pstrip .rimg.ico{width:50px;height:44px;border-radius:12px}
 @media (prefers-reduced-motion:no-preference){.pstrip .pcell{animation:rise .5s both}.pstrip .pcell:nth-child(2n){animation-delay:.1s}.pstrip .pcell:nth-child(3n){animation-delay:.2s}}
 .quick{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}.quick::-webkit-scrollbar{display:none}.quick button{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);color:var(--ink,inherit);border-radius:999px;padding:8px 14px;font-weight:700;font-size:.85rem;white-space:nowrap}
+.banner{display:flex;gap:12px;align-items:center;background:linear-gradient(120deg,#2F6B3C,#4C8A4F);color:#fff;border-radius:18px;padding:14px 16px;margin-bottom:14px;box-shadow:0 6px 18px rgba(47,107,60,.25)}
+.banner .bi{font-size:2rem}.banner small{display:block;opacity:.85;margin-top:4px;font-size:.75rem}
+@media (prefers-reduced-motion:no-preference){.banner{animation:rise .5s both}.banner .bi{animation:flit 3.5s ease-in-out infinite}}
+.impgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}
+.imp{background:var(--soft);border-radius:14px;padding:10px 4px;text-align:center;display:flex;flex-direction:column;gap:2px}
+.imp b{font-size:1.6rem;line-height:1;color:var(--green)}.imp span{font-size:.68rem;line-height:1.15;color:var(--muted)}
+.impyou{margin:6px 0}.impfact{background:var(--soft);border-radius:12px;padding:10px 12px;margin:8px 0 0}
+@media (prefers-reduced-motion:no-preference){.imp{animation:pop .5s both}.imp:nth-child(2){animation-delay:.08s}.imp:nth-child(3){animation-delay:.16s}.imp:nth-child(4){animation-delay:.24s}}
 .hwy{width:100%;display:block;margin:8px 0;border-radius:14px;background:rgba(255,255,255,.45)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .hwy{background:rgba(0,0,0,.25)}}
 :root[data-theme="dark"] .hwy{background:rgba(0,0,0,.25)}
@@ -552,7 +560,6 @@ function winterCard(){
   return `<section class="card winter"><div class="eyebrow">❄️ Winter plan · ${MON_FULL[new Date().getMonth()]}</div><h2>Winter jobs</h2>
   <p class="muted small">Native seeds can sprout outdoors in winter. You will pick yours in the Plants step. ${left?left+" jobs left, +10 points each.":"All winter jobs done. See you in spring! 🌷"}</p>
   <ul class="miss">${WTASKS.map(t=>{const d=done.includes(t[0]);return `<li class="${d?"done":""}"><span class="em" aria-hidden="true">${t[1]}</span><div class="tx"><b>${t[2]}</b><small>${t[3]}</small></div>${d?'<span class="ck">&#10003;</span>':`<button class="btn ghost" style="padding:8px 16px" data-act="wtask" data-id="${t[0]}">Done</button>`}</li>`}).join("")}</ul>
-  <div class="row"><button class="btn" data-act="winterPlants">🌱 Seeds to sow now</button></div>
   <p class="small muted">Spring planting starts in March.</p></section>`;
 }
 function plantCard(p){
@@ -983,6 +990,19 @@ function statChips(st){
   const c=(k,n,l,e)=>`<button class="chip2 ${mapFocus===k?"on":""}" data-act="focus" data-v="${k}" aria-pressed="${mapFocus===k}"><b>${n}</b><span>${e} ${l}</span></button>`;
   return `<div class="chips2">${c("all",st.pinned,st.pinned===1?"yard":"yards","📍")}${c("linked",st.linked,"linked","🔗")}${c("gaps",st.gaps,st.gaps===1?"gap":"gaps","⭕")}</div><p class="small muted">Tap a number to see them on the map. Tap any dot or ring for details.</p>`;
 }
+function impactCard(st){
+  const r=roster(),plants=r.reduce((n,x)=>n+(+x.plants||0),0),mine=S.plants.length;
+  const ids=S.plants.map(x=>x.id),cov=new Set();ids.map(id=>PLANTS.find(p=>p.id===id)).filter(Boolean).forEach(p=>bloomMonths(p).forEach(i=>cov.add(i)));
+  const fed=[3,4,5,6,7,8,9,10].filter(i=>cov.has(i)).length;
+  const n=(v,l,e)=>`<div class="imp"><b>${v}</b><span>${e} ${l}</span></div>`;
+  const cv=[...cov].sort((a,b)=>a-b),span=cv.length?MON[cv[0]]+" to "+MON[cv[cv.length-1]]:"";
+  const banner=`<section class="banner" role="note"><span class="bi" aria-hidden="true">🌼</span><div>${mine?`<b>Once your plants bloom (${span}),</b> they could bring more bees and butterflies to your yard.`:`<b>Pick native plants.</b> Once they bloom, more bees and butterflies could visit your yard.`}<small>NC State found wildflower plantings near home lawns increased bee visits.</small></div></section>`;
+  return banner+`<section class="card impact"><div class="eyebrow">🌎 Our impact · ${esc((S.zip||"").slice(0,3))}xx area</div>
+  <div class="impgrid">${n(st.homes,st.homes===1?"yard joined":"yards joined","🏡")}${n(plants,"plants chosen","🌱")}${n(st.sight,"pollinators seen","🦋")}${n(st.linked,"yards linked","🔗")}</div>
+  <p class="impyou">${mine?`<b>Your part:</b> ${mine} native plant${mine>1?"s":""}, feeding pollinators <b>${fed} of 8</b> months.`:`<b>Your part:</b> pick native plants to feed pollinators all season.`}</p>
+  <p class="small muted">${st.gaps?`${st.gaps} gap${st.gaps>1?"s":""} to fill. One planting can link yards into a longer highway.`:"Every new yard makes the highway longer."}</p>
+  <p class="impfact">About <b>1 in 3 bites</b> of the food we eat depends on pollinators. <span class="muted small">Source: NC Dept. of Agriculture, NCDOT.</span></p></section>`;
+}
 function mapView(){
   if(!S.zip)return `<section class="card"><h2>Corridor map</h2><div class="empty">Enter your ZIP code in Plan to see your area.</div></section>`;
   const jp=jpMode(),ps=pins(),deg=ps.map((a,i)=>ps.filter((b,j)=>j!==i&&Math.hypot(a.x-b.x,a.y-b.y)<LINK_M).length);
@@ -992,7 +1012,7 @@ function mapView(){
     mine=deg[mi]>0?`Your yard links to ${deg[mi]} neighbor${deg[mi]>1?"s":""}.`
       :near!==undefined?`Your yard stands alone. The nearest pin is about ${Math.round(near*3.281)} ft away. Plants between you and it would close the gap.`
       :"You are the first pin here. Invite neighbors to start a corridor."}
-  return `<section class="card"><h2>${jp?"Jordan Pointe corridor map":"Corridor map: "+esc(Z().n)}</h2>
+  return impactCard(liveStats())+`<section class="card"><h2>${jp?"Jordan Pointe corridor map":"Corridor map: "+esc(Z().n)}</h2>
   <p class="muted">Each dot is a yard. Gaps are where one new planting helps most.</p>
   ${jp?`<canvas id="map" style="aspect-ratio:${JP.w}/${JP.h}" role="img" aria-label="Corridor map of planted yards near ${S.zip}"></canvas>`:`<div id="lmap" role="application" aria-label="Street map of planted yards near ${S.zip}"></div>`}
   <div class="row small" style="gap:14px"><span><i class="dot" style="background:var(--bloom)"></i>You</span><span><i class="dot" style="background:var(--green)"></i>Neighbor</span><span><i class="ln"></i>Linked</span><span><i class="ln gap"></i>Gap</span></div>
