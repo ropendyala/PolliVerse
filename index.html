@@ -525,7 +525,7 @@ function head(){const c=$("#ptsChip");const lo=$("#logoutBtn");if(lo)lo.hidden=g
 const w=$("#welcome");if(w)w.textContent=gate?"":"Welcome, "+S.name+"!"}
 function foot(){$("#foot").textContent=(mode==="shared"
   ?"Connected. Your progress is saved and the leaderboard shows everyone using PolliVerse."
-  :"Saved in this browser only. The shared leaderboard is not connected right now."+(lastErr?" Last problem: "+lastErr+".":""))+" Tip: add PolliVerse to your home screen to use it like an app. Photos: iNaturalist community, CC licenses. Version Dec 21, log out."}
+  :"Saved in this browser only. The shared leaderboard is not connected right now."+(lastErr?" Last problem: "+lastErr+".":""))+" Tip: add PolliVerse to your home screen to use it like an app. Photos: iNaturalist community, CC licenses. Version Dec 21, terms v3."}
 
 /* ---------- Plan flow ---------- */
 const STEPLBL=["Login","ZIP code","Sun","Pollinators","Plants","Where to buy","Planted","Pin","Picture","Pollinator"];
@@ -775,7 +775,7 @@ function authView(){
     <p class="small muted">${c?"Letters, numbers, . _ - only. Names are unique. Your email lets you reset a lost passcode.":"Use your name (or email, if you added one) and passcode."}</p>
     ${c?"":`<div class="row"><button type="button" class="btn ghost" data-act="authmode" data-v="reset">Forgot passcode?</button></div>`}
   </form>`}</section>
-  <p class="small muted" style="font-size:.74rem;line-height:1.4;margin:4px 8px 0"><b>Terms and conditions:</b> By creating an account you agree to: (1) choose a nickname for your user name, not your full real name; (2) not share your house address, phone number or other personal details in your user name, feedback or photos; and (3) upload only photos of plants and pollinators from your own yard or garden, with no people, faces, pets, houses or license plates. Anything that does not follow this may be removed.</p>`;
+  <p class="small muted" style="font-size:.74rem;line-height:1.4;margin:4px 8px 0"><b>Terms and conditions:</b> By creating an account you agree to: (1) not share your house address, phone number or other personal details in your user name, feedback or photos; and (2) upload only photos of plants and pollinators from your own yard or garden, with no people, faces, pets, houses or license plates. Anything that does not follow this may be removed.</p>`;
 }
 function acctCard(){
   if(hasAcct()){
