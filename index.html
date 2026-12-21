@@ -509,7 +509,7 @@ function award(key,label,pts){S.pts+=pts;S.ledger.unshift({key,label,pts,ts:Date
 function head(){$("#ptsChip").textContent="🌱 "+S.pts+" points";$("#ptsChip").style.display=gate?"none":"";const w=$("#welcome");if(w)w.textContent=gate?"Welcome!":"Welcome, "+S.name+"!"}
 function foot(){$("#foot").textContent=(mode==="shared"
   ?"Connected. Your progress is saved and the leaderboard shows everyone using PolliVerse."
-  :"Saved in this browser only. The shared leaderboard is not connected right now."+(lastErr?" Last problem: "+lastErr+".":""))+" Tip: add PolliVerse to your home screen to use it like an app. Photos: iNaturalist community, CC licenses. Version Dec 21, feedback list."}
+  :"Saved in this browser only. The shared leaderboard is not connected right now."+(lastErr?" Last problem: "+lastErr+".":""))+" Tip: add PolliVerse to your home screen to use it like an app. Photos: iNaturalist community, CC licenses. Version Dec 21, login first."}
 
 /* ---------- Plan flow ---------- */
 const STEPLBL=["Login","ZIP code","Sun","Pollinators","Plants","Where to buy","Planted","Pin","Picture","Pollinator"];
@@ -537,8 +537,8 @@ function moreTiles(){
 }
 function planView(){
   if(vs===0)return mailNote()+stepper()+`<section class="card"><div class="eyebrow">Step 1</div><h2>Login</h2><p class="muted">You are signed in ✓</p></section>`+acctCard()+`<div class="row"><button class="btn bloom" data-act="goto" data-n="1">Next: ZIP code &rarr;</button></div>`;
-  if(S.planDone&&vs>=6)return moreTiles()+donePlan();
-  let h=mailNote()+(S.planDone?moreTiles():"")+stepper()+locCard();
+  if(S.planDone&&vs>=6)return donePlan();
+  let h=mailNote()+stepper()+locCard();
   if(vs===1.5){
     h+=winterCard()+`<div class="row"><button class="btn" data-act="winterNext">Continue →</button></div>`;
   }else if(vs===1){
@@ -674,7 +674,7 @@ function donePlan(){
     ${!S.checkedIn?need:`${pic?`<div class="note small">Photo added ✓</div>`:""}<div class="row"><button class="btn${pic?" ghost":""}" data-act="tab" data-t="garden">${pic?"Add another photo":"Upload in My Garden"}</button>${next(9)}</div>`}</section>`;
   else body=`<section class="card"><div class="eyebrow">Step ${sn(9)} · optional</div><h2>Spotted a pollinator?</h2><p class="muted">Did a bee, butterfly or hummingbird visit your plants? Log it. <b>+20 points</b></p>
     ${!S.checkedIn?need:`${spot?`<div class="note small">Sighting logged ✓</div>`:""}<div class="row"><button class="btn${spot?" ghost":""}" data-act="tab" data-t="garden">${spot?"Log another":"Log a sighting"}</button><button class="btn ghost" data-act="tab" data-t="map">See the corridor map</button></div>`}</section>`;
-  return stepper()+planSaved()+body;
+  return mailNote()+stepper()+body;
 }
 
 
@@ -1182,7 +1182,7 @@ function drawMap(id="map",jp=jpMode()){
 }
 
 /* ---------- Rendering + events ---------- */
-const planLbl=()=>S.planDone?"My Garden":(S.zip||S.step>1)?"Continue Planning":"Start Planning";
+const planLbl=()=>(S.zip||S.step>1)?"Continue Planning":"Start Planning";
 const navTab=()=>["home","plan","map","talk"].includes(tab)?tab:"plan";
 let lastTabIx=-1;
 function navAnim(){
@@ -1234,7 +1234,7 @@ function _render(){
     msg="";render()});
 }
 function go(t){tab=t;msg="";hideTip();if(t==="pics")loadGallery();render()}
-document.querySelector("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(b.dataset.tab==="plan"&&S.planDone?"garden":b.dataset.tab)});
+document.querySelector("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(b.dataset.tab)});
 
 $("#view").addEventListener("submit",async e=>{
   e.preventDefault();
@@ -1386,7 +1386,7 @@ function homeView(){
     [sighted,"🦋","Log a pollinator sighting","+20 points","garden"],
     [invited,"💌","Invite a friend","+10 points when they join","garden"]].map(m=>m.length===6?[m[0],m[1],m[2],m[3],m[5]]:m);
   const left=missions.filter(m=>!m[0]).length;
-  return `${ABOUT.replace("</section>",`<div class="row"><button class="btn pulse" data-act="tab" data-t="${S.planDone?"garden":"plan"}">${S.planDone?"Open My Garden":planLbl()} &rarr;</button></div></section>`)}
+  return `${ABOUT.replace("</section>",`<div class="row"><button class="btn pulse" data-act="tab" data-t="plan">${planLbl()} &rarr;</button></div></section>`)}
   ${mailNote()}`;
 }
 
@@ -1504,8 +1504,8 @@ function migratePin(){if(S.pin&&S.pin.map==="jp"){S.pin=null;S.pinned=true;lsSet
       fsDb=fs.getFirestore(a);fb=fs;
       authMod=auth;authObj=auth.getAuth(a);
       try{await authObj.authStateReady()}catch(e){}
-      if(!authObj.currentUser){
-        // Anyone new, or who just switched user, picks a name first. Quietly fall back to local mode if sign-in is not set up.
+      if(!authObj.currentUser||authObj.currentUser.isAnonymous){
+        // Anyone new, an old guest session, or who just switched user, logs in or creates an account first. Quietly fall back to local mode if sign-in is not set up.
         gate=true;render();
       }else authUser=authObj.currentUser;
       if(gate){ await new Promise(()=>{}) }
