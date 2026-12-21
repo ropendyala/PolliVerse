@@ -509,7 +509,7 @@ function award(key,label,pts){S.pts+=pts;S.ledger.unshift({key,label,pts,ts:Date
 function head(){$("#ptsChip").textContent="🌱 "+S.pts+" points";$("#ptsChip").style.display=gate?"none":"";const w=$("#welcome");if(w)w.textContent=gate?"Welcome!":"Welcome, "+S.name+"!"}
 function foot(){$("#foot").textContent=(mode==="shared"
   ?"Connected. Your progress is saved and the leaderboard shows everyone using PolliVerse."
-  :"Saved in this browser only. The shared leaderboard is not connected right now."+(lastErr?" Last problem: "+lastErr+".":""))+" Tip: add PolliVerse to your home screen to use it like an app. Photos: iNaturalist community, CC licenses. Version Dec 21, login first."}
+  :"Saved in this browser only. The shared leaderboard is not connected right now."+(lastErr?" Last problem: "+lastErr+".":""))+" Tip: add PolliVerse to your home screen to use it like an app. Photos: iNaturalist community, CC licenses. Version Dec 21, invite on map."}
 
 /* ---------- Plan flow ---------- */
 const STEPLBL=["Login","ZIP code","Sun","Pollinators","Plants","Where to buy","Planted","Pin","Picture","Pollinator"];
@@ -736,7 +736,7 @@ function _drawAboutMap(){
   P.forEach((c,i)=>L.marker(c,{interactive:false,icon:L.divIcon({className:"",html:`<div class="hpin" style="animation-delay:${.3+i*.25}s">🏠</div>`,iconSize:[36,36],iconAnchor:[18,18]})}).addTo(m));
 }
 function previewView(){
-  return ABOUT+`<div class="stickybar" style="gap:8px"><button class="btn pulse" data-act="authmode" data-v="create">Create new account →</button><button class="btn ghost" data-act="authmode" data-v="signin">Already a user? Sign in</button></div>`;
+  return ABOUT.replace("</section>",`<div class="row" style="margin-top:14px;justify-content:center;gap:10px"><button class="btn pulse" data-act="authmode" data-v="create">Create new account →</button><button class="btn ghost" data-act="authmode" data-v="signin">Already a user? Sign in</button></div></section>`);
 }
 function authView(){
   if(authMode==="preview")return previewView();
@@ -758,7 +758,8 @@ function authView(){
     <div class="row"><button class="btn ghost" type="button" data-act="preview">ℹ️ About PolliVerse</button></div>
     <p class="small muted">${c?"Letters, numbers, . _ - only. Names are unique. Your email lets you reset a lost passcode.":"Use your name (or email, if you added one) and passcode."}</p>
     ${c?"":`<div class="row"><button type="button" class="btn ghost" data-act="authmode" data-v="reset">Forgot passcode?</button></div>`}
-  </form>`}</section>`;
+  </form>`}</section>
+  <p class="small muted" style="font-size:.74rem;line-height:1.4;margin:4px 8px 0"><b>Terms and conditions:</b> By creating an account you agree to: (1) choose a nickname for your user name, not your full real name; (2) not share your house address, phone number or other personal details in your user name, feedback or photos; and (3) upload only photos of plants and pollinators from your own yard or garden, with no people, faces, pets, houses or license plates. Anything that does not follow this may be removed.</p>`;
 }
 function acctCard(){
   if(hasAcct()){
@@ -1123,7 +1124,9 @@ function mapView(){
     mine=deg[mi]>0?`Your yard links to ${deg[mi]} neighbor${deg[mi]>1?"s":""}.`
       :near!==undefined?`Your yard stands alone. The nearest pin is about ${Math.round(near*3.281)} ft away. Plants between you and it would close the gap.`
       :"You are the first pin here. Invite neighbors to start a corridor."}
-  return impactCard(liveStats())+`<section class="card"><h2>${jp?"Jordan Pointe corridor map":"Corridor map: "+esc(Z().n)}</h2>
+  const after=(S.planDone&&S.pin)?`<section class="card"><h3>📍 Your pin is on the map ✓</h3><p class="small muted">Keep going with the next steps:</p>
+  <div class="row"><button class="btn" data-act="goto" data-n="8">📸 Upload a picture <span class="small">(optional)</span></button><button class="btn" data-act="goto" data-n="9">🦋 Log a pollinator <span class="small">(optional)</span></button></div></section>`:"";
+  return after+impactCard(liveStats())+(hasAcct()?inviteCard("plant","Invite a neighbor","Send a neighbor the link. Every yard they add makes the corridor stronger, and you earn +10 points when a friend joins, for up to 5 friends."):"")+`<section class="card"><h2>${jp?"Jordan Pointe corridor map":"Corridor map: "+esc(Z().n)}</h2>
   <p class="muted">Each dot is a yard. Gaps are where one new planting helps most.</p>
   ${S.zip?"":`<div class="note small">Showing all of North Carolina. <button class="btn ghost" style="padding:4px 12px" data-act="tab" data-t="plan">Add my ZIP code</button> to see your own area.</div>`}
   ${jp?`<canvas id="map" style="aspect-ratio:${JP.w}/${JP.h}" role="img" aria-label="Corridor map of planted yards near ${S.zip}"></canvas>`:`<div id="lmap" role="application" aria-label="Street map of planted yards near ${S.zip}"></div>`}
@@ -1282,7 +1285,7 @@ function onAct(e){
   const b=e.target.closest("[data-act]");if(!b||b.disabled)return;
   const a=b.dataset.act,v=b.dataset.v,id=b.dataset.id;
   if(a==="winterNext"){vs=2;if(S.step<2)S.step=2;render();scrollTo(0,0)}
-  else if(a==="goto"){vs=+b.dataset.n;msg="";render()}
+  else if(a==="goto"){vs=+b.dataset.n;tab="plan";msg="";render();scrollTo(0,0)}
   else if(a==="tab"){if(b.dataset.t==="map"&&b.getAttribute("aria-disabled")==="true"){msg="First tell us which plants you planted (Next steps, step 1), then drop your pin.";render();return}go(b.dataset.t)}
   else if(a==="sun"){S.sun=v;prune();if(S.step<3)S.step=3;vs=3;save();render()}
   else if(a==="poll"){S.poll=S.poll.includes(v)?S.poll.filter(k=>k!==v):[...S.poll,v];prune();save();render()}
@@ -1329,7 +1332,7 @@ function onAct(e){
   else if(a==="checkin"){S.checkedIn=true;award("checkin","Came back after planting",10);save();render()}
   else if(a==="sight"){logSighting()}
   else if(a==="savepin"){if(!pend||!canPin())return;const first=!S.pin&&!S.pinned;S.pin={...pend};S.pinned=true;pend=null;
-    if(first)award("pin","Pinned where you planted",30);else msg="Pin moved.";save();render()}
+    if(first)award("pin","Pinned where you planted",30);else msg="Pin moved.";save();render();scrollTo(0,0)}
   else if(a==="showpin"){S.showPin=S.showPin===false;save();render()}
   else if(a==="coord"){if(!canPin()){msg="First tell us which plants you planted (Next steps, step 1).";render();return}const m=$("#coord").value.match(/(-?\d+\.\d+)\s*[, ]\s*(-?\d+\.\d+)/),g=geom();
     if(!m){msg="Paste two numbers like 35.6540, -78.9890.";render();return}
