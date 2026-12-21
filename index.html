@@ -319,6 +319,10 @@ header.hero{min-height:0!important;padding:14px 16px!important;border-radius:18p
 .miss li:has(.tip){flex-wrap:wrap}.tip{flex:0 0 100%;margin-top:2px}.tip summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px;font-size:.85rem;font-weight:700;color:var(--green)}
 .tip summary::-webkit-details-marker{display:none}.tip .i{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1.5px solid currentColor;font:italic 700 .8rem Georgia,serif}
 .tip div{margin-top:6px;padding:8px 10px;background:var(--soft);border-radius:10px;font-size:.88rem}.tip p{margin:0 0 6px}.tip p:last-child{margin:0}
+button.imp{border:0;font:inherit;color:inherit;cursor:pointer}button.imp.on{outline:2px solid var(--green)}
+.implist{margin-top:6px;padding:10px 12px;background:var(--soft);border-radius:14px;max-height:260px;overflow:auto}
+.implist ul{list-style:none;margin:6px 0 0;padding:0}.implist li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:.9rem}
+.implist .mt{color:var(--muted);font-size:.8rem;text-align:right}
 </style>
 
 </head><body>
@@ -492,7 +496,7 @@ function heroArt(){return;const e=$("#heroArt");if(e)e.innerHTML=["butterfly-wee
 /* ---------- State ---------- */
 const blank=()=>({v:1,name:"Neighbor "+Math.floor(100+Math.random()*900),zip:"",sun:"",poll:[],plants:[],step:1,planDone:false,
   pts:0,ledger:[],seeds:[],seedOpen:false,checkedIn:false,pin:null,sightings:[],photoCount:0,showPin:true,named:false,comments:[],planted:[],plantedNote:"",loc:null,invited:[],invitedBy:null,invitedByName:"",gapHint:"",winter:[]});
-let mapFocus="all", mapFit=false, lastErr="", tErr="", authMod=null, authObj=null, authUser=null, gate=false, authMode="preview", authMsg="", authName=(function(){try{return localStorage.getItem("polliverse.last")||""}catch(e){return""}})(), authMail="", authBusy=false, wsOnly=false, S=blank(), streetDraft="", locNote=null, friendsJoined=0, inviteOpen="", photos=[], players=[], nearby=[], gallery=[], galLoaded=false, boardScope="near", photoPub=true, maps={}, lview={}, photoCache={}, reported={}, nearUnsub=null, nearKey="", uid=null, db=null, mode="local", tab="plan", vs=1, pend=null, noteDraft="", cDraft="", cShare=false, msg="";
+let impList=null, mapFocus="all", mapFit=false, lastErr="", tErr="", authMod=null, authObj=null, authUser=null, gate=false, authMode="preview", authMsg="", authName=(function(){try{return localStorage.getItem("polliverse.last")||""}catch(e){return""}})(), authMail="", authBusy=false, wsOnly=false, S=blank(), streetDraft="", locNote=null, friendsJoined=0, inviteOpen="", photos=[], players=[], nearby=[], gallery=[], galLoaded=false, boardScope="near", photoPub=true, maps={}, lview={}, photoCache={}, reported={}, nearUnsub=null, nearKey="", uid=null, db=null, mode="local", tab="plan", vs=1, pend=null, noteDraft="", cDraft="", cShare=false, msg="";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today=()=>new Date().toLocaleDateString("en-CA");
@@ -506,7 +510,7 @@ const chains={};
 function w(path,data){const p=(chains[path]||Promise.resolve()).then(()=>fb.setDoc(fb.doc(fsDb,path),data)).catch(e=>{mode="local";lastErr=(e&&(e.code||e.message)||"error")+" ("+path.split("/")[0]+")";foot()});chains[path]=p;return p}
 let lastPub="",timer=null;
 const pub=()=>({name:S.name,pts:S.pts,zip:S.zip,seeds:(S.seeds||[]).slice(0,8),seedOpen:!!S.seedOpen,zip3:zip3(),invitedBy:(S.invitedBy&&S.invitedBy!==uid)?S.invitedBy:null,photo:((photos.find(p=>p.id&&p.pub!==false)||{}).id)||null,sightings:S.sightings.length,plants:(S.planted&&S.planted.length)||S.plants.length,
-  pin:S.pin&&S.showPin!==false&&photos.length>=1?(S.pin.map==="jp"?{map:"jp",u:Math.round(S.pin.u*200)/200,v:Math.round(S.pin.v*200)/200}:{lat:+S.pin.lat.toFixed(4),lng:+S.pin.lng.toFixed(4)}):null});
+  pin:S.pin&&S.showPin!==false?(S.pin.map==="jp"?{map:"jp",u:Math.round(S.pin.u*200)/200,v:Math.round(S.pin.v*200)/200}:{lat:+S.pin.lat.toFixed(4),lng:+S.pin.lng.toFixed(4)}):null});
 function save(){lsSet();clearTimeout(timer);timer=setTimeout(flush,500);head()}
 function flush(){
   sendComments();
@@ -530,7 +534,7 @@ function head(){const c=$("#ptsChip");const lo=$("#logoutBtn");if(lo)lo.hidden=g
 const w=$("#welcome");if(w)w.textContent=gate?"":"Welcome, "+S.name+"!"}
 function foot(){$("#foot").textContent=(mode==="shared"
   ?"Connected. Your progress is saved and the leaderboard shows everyone using PolliVerse."
-  :"Saved in this browser only. The shared leaderboard is not connected right now."+(lastErr?" Last problem: "+lastErr+".":""))+" Tip: add PolliVerse to your home screen to use it like an app. Photos: iNaturalist community, CC licenses. Version Dec 21, winter tips."}
+  :"Saved in this browser only. The shared leaderboard is not connected right now."+(lastErr?" Last problem: "+lastErr+".":""))+" Tip: add PolliVerse to your home screen to use it like an app. Photos: iNaturalist community, CC licenses. Version Dec 21, neighbor list."}
 
 /* ---------- Plan flow ---------- */
 const STEPLBL=["Login","ZIP code","Sun","Pollinators","Plants","Where to buy","Planted","Pin","Picture","Pollinator"];
@@ -1136,11 +1140,20 @@ function statChips(st){
   const c=(k,n,l,e)=>`<button class="chip2 ${mapFocus===k?"on":""}" data-act="focus" data-v="${k}" aria-pressed="${mapFocus===k}"><b>${n}</b><span>${e} ${l}</span></button>`;
   return `<div class="chips2">${c("all",st.pinned,st.pinned===1?"yard":"yards","📍")}${c("linked",st.linked,"linked","🔗")}${c("gaps",st.gaps,st.gaps===1?"gap":"gaps","⭕")}</div><p class="small muted">Tap a number to see them on the map. Tap any dot or ring for details.</p>`;
 }
+function impListHtml(){
+  if(!impList)return"";
+  const r=roster().slice().sort((a,b)=>(b.pts||0)-(a.pts||0));
+  const rows=impList==="pinned"?r.filter(x=>x.pin):impList==="sight"?r.filter(x=>x.sightings>0):r;
+  const title={homes:"Neighbors who joined",pinned:"Yards pinned",sight:"Who logged sightings"}[impList];
+  return `<div class="implist" role="region" aria-label="${title}"><div class="row" style="justify-content:space-between"><b>${title}</b><button type="button" class="logout" data-act="implist" data-k="${impList}">Close</button></div>
+  ${rows.length?`<ul>${rows.map(x=>`<li><span class="nm">${esc(x.name||"Neighbor")}${x.id==="me"||x.id===(typeof uid!=="undefined"?uid:"")?" (you)":""}</span><span class="mt">${x.pin?"📍 pinned · ":""}${+x.plants||0} plant${(+x.plants||0)===1?"":"s"}${x.sightings?" · "+x.sightings+" sighting"+(x.sightings===1?"":"s"):""}</span></li>`).join("")}</ul>`:`<p class="small muted">No one yet. You could be first!</p>`}
+  <p class="small muted" style="margin-top:6px">Only user names are shown. Never addresses.</p></div>`;
+}
 function impactCard(st){
   const r=roster(),plants=r.reduce((n,x)=>n+(+x.plants||0),0),mine=S.plants.length;
   const ids=S.plants.map(x=>x.id),cov=new Set();ids.map(id=>PLANTS.find(p=>p.id===id)).filter(Boolean).forEach(p=>bloomMonths(p).forEach(i=>cov.add(i)));
   const fed=[3,4,5,6,7,8,9,10].filter(i=>cov.has(i)).length;
-  const n=(v,l,e)=>`<div class="imp"><b>${v}</b><span>${e} ${l}</span></div>`;
+  const n=(v,l,e,k)=>`<button type="button" class="imp${impList===k?" on":""}" data-act="implist" data-k="${k}" aria-expanded="${impList===k}"><b>${v}</b><span>${e} ${l}</span></button>`;
   const msgs=[st.gaps?`${st.gaps} gap${st.gaps>1?"s":""} to fill near you. One planting links yards.`:"Every new yard makes the highway longer.",
     mine?`Your ${mine} plant${mine>1?"s":""} feed pollinators ${fed} of 8 months.`:"Native plants feed pollinators from April to October.",
     "NC State found wildflower plantings near home lawns increased bee visits."];
@@ -1150,7 +1163,7 @@ function impactCard(st){
     <div class="rot" aria-live="off">${msgs.map((m,i)=>`<small style="--i:${i}">${m}</small>`).join("")}</div></div>
     ${joined?"":`<button class="btn pulse" data-act="tab" data-t="plan">Join</button>`}</section>`;
   return banner+`<section class="card impact"><div class="eyebrow">🌎 Our impact · ${S.zip?esc(S.zip.slice(0,3))+"xx area":"North Carolina"}</div>
-  <div class="impgrid">${n(st.homes,st.homes===1?"neighbor joined":"neighbors joined","👋")}${n(st.pinned,st.pinned===1?"yard pinned":"yards pinned","📍")}${n(st.sight,"sightings logged","🦋")}</div>
+  <div class="impgrid">${n(st.homes,st.homes===1?"neighbor joined":"neighbors joined","👋","homes")}${n(st.pinned,st.pinned===1?"yard pinned":"yards pinned","📍","pinned")}${n(st.sight,"sightings logged","🦋","sight")}</div>${impListHtml()}
   <p class="small muted">${st.gaps?`${st.gaps} gap${st.gaps>1?"s":""} to fill. One planting can link yards into a longer highway.`:"Every new yard makes the highway longer."}</p></section>`;
 }
 function mapView(){
@@ -1367,7 +1380,7 @@ function onAct(e){
   else if(a==="planted"){const i=S.planted.indexOf(id);if(i>=0)S.planted.splice(i,1);else S.planted.push(id);plOpen=true;save();render()}
   else if(a==="plantedDone"){if(!(S.planted||[]).length){msg="Pick at least one plant first.";render();return}if(!S.checkedIn){S.checkedIn=true;award("checkin","Came back after planting",10)}S.planDone=true;plOpen=false;if(tab==="plan"&&vs===6)vs=7;save();render();scrollTo(0,0)}
   else if(a==="checkin"){S.checkedIn=true;award("checkin","Came back after planting",10);save();render()}
-  else if(a==="sight"){logSighting()}
+  else if(a==="sight"){logSighting()}else if(a==="implist"){impList=impList===b.dataset.k?null:b.dataset.k;render()}
   else if(a==="savepin"){if(!pend||!canPin())return;const first=!S.pin&&!S.pinned;S.pin={...pend};S.pinned=true;pend=null;
     if(first)award("pin","Pinned where you planted",30);else msg="Pin moved.";save();tab="plan";vs=8;render();scrollTo(0,0)}
   else if(a==="showpin"){S.showPin=S.showPin===false;save();render()}
