@@ -309,12 +309,17 @@ header.hero{min-height:0!important;padding:14px 16px!important;border-radius:18p
 .hero .welcome{margin-top:8px!important;font-size:.9rem!important;color:var(--muted)}
 .hero .welcome:empty{display:none}
 .hero .pts{top:14px!important;padding:5px 12px!important;font-size:.85rem!important}
+.hero .wrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
+.hero .wrow .welcome{margin-top:0!important}
+.hero .wrow .welcome:empty{display:block}
+.logout{background:none;border:0;color:var(--muted);font:inherit;font-size:.82rem;font-weight:700;text-decoration:underline;padding:6px 4px;cursor:pointer}
+.logout[hidden]{display:none}
 </style>
 
 </head><body>
 <div class="app">
   <header class="hero">
-    <div class="hbrand"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#2F6B3C"/><path d="M24 36V22" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M24 24c-1-7-6-11-12-11 0 7 4 11 12 11z" fill="#fff"/><path d="M24 22c1-6 5-9 11-9 0 6-4 9-11 9z" fill="#FFC4E4"/><circle cx="24" cy="38" r="2.2" fill="#FFC4E4"/></svg><div><div class="brand">Polli<span>Verse</span></div><div class="tag">Pollinator corridors for NC</div></div></div><div class="welcome" id="welcome"></div>
+    <div class="hbrand"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#2F6B3C"/><path d="M24 36V22" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M24 24c-1-7-6-11-12-11 0 7 4 11 12 11z" fill="#fff"/><path d="M24 22c1-6 5-9 11-9 0 6-4 9-11 9z" fill="#FFC4E4"/><circle cx="24" cy="38" r="2.2" fill="#FFC4E4"/></svg><div><div class="brand">Polli<span>Verse</span></div><div class="tag">Pollinator corridors for NC</div></div></div><div class="wrow"><div class="welcome" id="welcome"></div><button type="button" id="logoutBtn" class="logout" hidden>Log out</button></div>
         <div class="pts" id="ptsChip" aria-live="polite">0 pts</div>
   </header>
   <nav role="tablist" aria-label="Sections"><div class="in">
@@ -514,13 +519,13 @@ function sendComments(){
 function award(key,label,pts){S.pts+=pts;S.ledger.unshift({key,label,pts,ts:Date.now()});S.ledger=S.ledger.slice(0,60);msg="+"+pts+" points: "+label}
 
 /* ---------- Header / footer ---------- */
-function head(){const c=$("#ptsChip");
+function head(){const c=$("#ptsChip");const lo=$("#logoutBtn");if(lo)lo.hidden=gate;
   if(gate){c.style.display="";c.textContent=authMode==="preview"?"Log in":"About";c.dataset.act=authMode==="preview"?"authmode":"preview";c.dataset.v="signin";c.setAttribute("role","button");c.tabIndex=0;c.style.cursor="pointer";c.removeAttribute("aria-live")}
   else{c.textContent="🌱 "+S.pts+" points";c.style.display="";delete c.dataset.act;c.removeAttribute("role");c.removeAttribute("tabindex");c.style.cursor="";c.setAttribute("aria-live","polite")}
 const w=$("#welcome");if(w)w.textContent=gate?"":"Welcome, "+S.name+"!"}
 function foot(){$("#foot").textContent=(mode==="shared"
   ?"Connected. Your progress is saved and the leaderboard shows everyone using PolliVerse."
-  :"Saved in this browser only. The shared leaderboard is not connected right now."+(lastErr?" Last problem: "+lastErr+".":""))+" Tip: add PolliVerse to your home screen to use it like an app. Photos: iNaturalist community, CC licenses. Version Dec 21, leaders tab."}
+  :"Saved in this browser only. The shared leaderboard is not connected right now."+(lastErr?" Last problem: "+lastErr+".":""))+" Tip: add PolliVerse to your home screen to use it like an app. Photos: iNaturalist community, CC licenses. Version Dec 21, log out."}
 
 /* ---------- Plan flow ---------- */
 const STEPLBL=["Login","ZIP code","Sun","Pollinators","Plants","Where to buy","Planted","Pin","Picture","Pollinator"];
@@ -776,7 +781,7 @@ function acctCard(){
   if(hasAcct()){
     const real=authUser.email&&!authUser.email.endsWith("@polliverse.app");
     return `<section class="card"><h3>👤 ${esc(S.name)}</h3><p class="small muted">Signed in. Sharing this phone? Each person can use their own name.</p>
-    <div class="row"><button class="btn ghost" data-act="switchuser">Switch user</button></div></section>
+    <div class="row"><button class="btn ghost" data-act="switchuser">Log out</button></div></section>
     <section class="card"><h3>✉️ Recovery email <span class="small muted">(optional)</span></h3>
     ${real?`<p class="small">Saved: <b>${esc(authUser.email)}</b>. Sign in with this email, or use <b>Forgot passcode?</b> to reset.</p>`
     :`<p class="small muted">Add one so you can reset a forgotten passcode. Only you and the team can see it.</p>
@@ -1367,6 +1372,7 @@ function onAct(e){
     pend={lat,lng};msg="";render()}
 }
 $("#view").addEventListener("click",onAct);
+$("#logoutBtn").addEventListener("click",()=>{if(confirm("Log out of PolliVerse on this device?"+(mode==="shared"?" Your progress is saved to your account.":" Progress is saved only in this browser and will be cleared.")))switchUser()});
 $("#ptsChip").addEventListener("click",e=>{const c=e.currentTarget;if(c.dataset.act)onAct({target:c,currentTarget:c,preventDefault(){}})});$("#ptsChip").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.currentTarget.click()}});
 $("#bottom").addEventListener("click",onAct);
 
