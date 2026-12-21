@@ -179,6 +179,18 @@ nav button[aria-selected="true"]{background:var(--soft);color:var(--green)}
 .etile b{font-family:var(--display);font-size:1.05rem}
 .etile span{font-size:.85rem;color:var(--muted)}
 .etile:active{transform:scale(.98)}
+.msel{margin-top:8px;border:2px solid var(--line);border-radius:12px;background:var(--surface)}
+.msel summary{padding:10px 12px;cursor:pointer;font-weight:600;list-style:none}
+.msel summary::-webkit-details-marker{display:none}
+.msel summary::after{content:"\25BE";float:right}
+.msel[open] summary::after{content:"\25B4"}
+.msel .mlist{max-height:230px;overflow:auto;padding:4px 12px 10px;border-top:1px solid var(--line)}
+.shop{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);margin-top:8px}
+.shop .em{font-size:1.5rem}.shop .tx{flex:1;min-width:0}.shop .tx b{display:block}
+.steps2 li{align-items:flex-start}
+.steps2 .num{flex:0 0 auto;width:1.9rem;height:1.9rem;border-radius:50%;background:var(--soft);color:var(--green);font-weight:800;display:flex;align-items:center;justify-content:center}
+.steps2 li.done .num{background:var(--green);color:#fff}
+.steps2 .opt{font-weight:600;color:var(--muted);font-size:.85em}
 .miss{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 .miss li{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line)}
 .miss li:last-child{border-bottom:0}
@@ -367,6 +379,9 @@ const PLANTS=[
  {id:"fire-pink",n:"Fire pink",l:"Silene virginica",h:"1 to 2 ft",m:"Low",c:"Short-lived perennial",sun:["part"],att:["hummingbirds"],bloom:"Apr to Jun",pots:"ok",note:"Bright red spring flowers that hummingbirds visit."}
 ];
 PLANTS.forEach(p=>{p.att=[...new Set([...p.att,...(MORE[p.id]||[])])];p.ws=WS.includes(p.id)});
+const WHEN={"butterfly-weed":{s:"Oct to Feb",p:"Mar to May"},"purple-coneflower":{s:"Oct to Feb",p:"Mar to May, Sep to Oct"},"scarlet-bee-balm":{s:"Oct to Feb",p:"Mar to May, Sep to Oct"},"cardinal-flower":{p:"Mar to May, Sep to Oct"},"trumpet-honeysuckle":{p:"Mar to May, Sep to Oct"},"wild-columbine":{s:"Oct to Feb",p:"Mar, Sep to Nov"},"black-eyed-susan":{s:"Oct to Feb",p:"Mar to May, Sep to Oct"},"mountain-mint":{s:"Oct to Feb",p:"Mar to May, Sep to Oct"},"garden-phlox":{p:"Mar to May, Sep to Oct"},"joe-pye-weed":{p:"Mar to May, Sep to Oct"},"ny-ironweed":{p:"Mar to May"},"sweet-goldenrod":{s:"Oct to Feb",p:"Mar to May"},"smooth-blue-aster":{s:"Oct to Feb",p:"Mar to May"},"partridge-pea":{s:"Feb to May",p:"Apr to May"},"lance-tickseed":{s:"Oct to Feb",p:"Mar to May, Sep to Oct"},"fire-pink":{p:"Mar, Sep to Nov"}};
+PLANTS.forEach(p=>{p.when=WHEN[p.id]||{}});
+function rangeMonths(t){const r=new Set();(t||"").split(",").forEach(x=>{const m=x.trim().match(/^([A-Z][a-z]{2})(?: to ([A-Z][a-z]{2}))?$/);if(!m)return;let a=MON.indexOf(m[1]),b=m[2]?MON.indexOf(m[2]):a;for(let i=a;;i=(i+1)%12){r.add(i);if(i===b)break}});return r}
 /* Sources found during team research. Distances are straight-line from the town center, so call ahead. */
 const SHOPS=[
  {n:"Garden Supply Company",town:"Cary",lat:35.7915,lng:-78.7811,note:"Garden center with a resident beekeeper."},
@@ -492,7 +507,7 @@ function award(key,label,pts){S.pts+=pts;S.ledger.unshift({key,label,pts,ts:Date
 function head(){$("#ptsChip").textContent="🌱 "+S.pts+" points";$("#ptsChip").style.display=gate?"none":"";const w=$("#welcome");if(w)w.textContent=gate?"Welcome!":"Welcome, "+S.name+"!"}
 function foot(){$("#foot").textContent=(mode==="shared"
   ?"Connected. Your progress is saved and the leaderboard shows everyone using PolliVerse."
-  :"Saved in this browser only. The shared leaderboard is not connected right now."+(lastErr?" Last problem: "+lastErr+".":""))+" Tip: add PolliVerse to your home screen to use it like an app. Photos: iNaturalist community, CC licenses. Version Dec 19, 3 tabs."}
+  :"Saved in this browser only. The shared leaderboard is not connected right now."+(lastErr?" Last problem: "+lastErr+".":""))+" Tip: add PolliVerse to your home screen to use it like an app. Photos: iNaturalist community, CC licenses. Version Dec 21, next steps."}
 
 /* ---------- Plan flow ---------- */
 const STEPLBL=["ZIP code","Sun","Pollinators","Plants","Where to buy"];
@@ -525,10 +540,8 @@ function planView(){
   }else if(vs===1){
     h+=`${S.invitedByName&&!S.zip?`<section class="card"><div class="note"><b>${esc(S.invitedByName)}</b> invited you to PolliVerse.${S.gapHint?" There is a gap in the pollinator corridor near them that you may be able to help close.":""} Enter your ZIP code to join.</div></section>`:""}
     <section class="card"><h2>Welcome to PolliVerse</h2>
-    <p class="muted">Nickname + NC ZIP code. That is all.</p>
+    <p class="muted">Just your NC ZIP code to get started.</p>
     <form id="zipForm" style="display:flex;flex-direction:column;gap:8px">
-    ${hasAcct()?"":`<label class="small muted" for="nick1">Nickname (not your real name)</label>
-    <input type="text" id="nick1" maxlength="20" autocomplete="off" placeholder="BeeBuddy" value="${S.named?esc(S.name):""}">`}
     <label class="small muted" for="zip">ZIP code</label>
     <input class="zip" id="zip" type="text" inputmode="numeric" maxlength="5" autocomplete="postal-code" placeholder="27601" value="${esc(S.zip)}">
     <label class="small muted" for="street">Street or place name (optional)</label>
@@ -601,37 +614,41 @@ function plantCard(p){
       <div><dt>Height</dt><dd>${p.h}</dd></div><div><dt>Maintenance</dt><dd>${p.m}</dd></div>
       <div><dt>Life cycle</dt><dd>${p.c}</dd></div><div><dt>Where to plant</dt><dd>${potTxt}</dd></div></dl>
     <p class="small muted">${esc(p.note)}</p></details>
-    <p class="small"><b>Blooms:</b> ${p.bloom}${p.ws?" · ❄️ Seeds can be sown outdoors in winter":""}</p>
+    <p class="small"><b>Blooms:</b> ${p.bloom}</p>
+    ${(()=>{const w=p.when||{},mo=new Date().getMonth(),bits=[];if(w.s)bits.push(`seeds ${w.s}`);if(w.p)bits.push(`plants ${w.p}`);if(!bits.length)return"";const seedNow=w.s&&rangeMonths(w.s).has(mo),plantNow=w.p&&rangeMonths(w.p).has(mo);return `<p class="small"><b>When to plant:</b> ${bits.join(" · ")}${seedNow?" · ✅ Good time to sow seeds now":plantNow?" · ✅ Good time to plant now":""}</p>`})()}
     ${on?`<div class="row"><span class="small">Plant in:</span><div class="seg" role="group" aria-label="Soil or pot">
       <button data-act="method" data-id="${p.id}" data-v="soil" aria-pressed="${sp.method==="soil"}">Soil</button>
       <button data-act="method" data-id="${p.id}" data-v="pot" aria-pressed="${sp.method==="pot"}" ${p.pots==="no"?"disabled":""}>Pot</button>${p.ws?`<button data-act="method" data-id="${p.id}" data-v="indoor" aria-pressed="${sp.method==="indoor"}">Seeds indoors (optional)</button>`:""}</div></div>`:""}
   </article>`;
 }
 
-function shopRow(s){return `<div class="row" style="justify-content:space-between;align-items:flex-start"><div><b>${esc(s.n)}</b><div class="small muted">${esc(s.town)}, NC. ${esc(s.note)}</div></div><div class="row"><span class="small muted">about ${Math.round(s.d)} mi</span><a class="small" target="_blank" rel="noopener" href="https://www.google.com/maps/search/${encodeURIComponent(s.n+" "+s.town+" NC")}">Map</a></div></div>`}
+function shopRow(s){return `<div class="shop"><span class="em" aria-hidden="true">📍</span><div class="tx"><b>${esc(s.n)}</b><span class="small muted">${esc(s.town)}, NC · about ${Math.round(s.d)} mi</span></div><a class="btn ghost" style="padding:8px 14px;text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/search/${encodeURIComponent(s.n+" "+s.town+" NC")}">Map</a></div>`}
+let plOpen=false;
+function stepsCard(live){
+  const pl=S.planted||[],pinned=!!(S.pin||S.pinned),pic=(S.photoCount||0)>0||photos.length>0,spot=(S.sightings||[]).length>0,ck='<span class="ck" aria-label="Done">&#10003;</span>';
+  const mine=S.plants.map(x=>PLANTS.find(p=>p.id===x.id)).filter(Boolean),rest=PLANTS.filter(p=>!S.plants.some(x=>x.id===p.id));
+  const opt=p=>`<label class="row small" style="gap:8px;flex-wrap:nowrap;padding:7px 0"><input type="checkbox" data-act="planted" data-id="${p.id}" ${pl.includes(p.id)?"checked":""}> ${esc(p.n)}</label>`;
+  const row=(n,done,em,t,sub,act,extra)=>`<li class="${done?"done":""}"><span class="num" aria-hidden="true">${n}</span><div class="tx"><b>${t}</b><small>${sub}</small>${extra||""}</div>${live?(done?ck:act):""}</li>`;
+  const sel=live?`<details class="msel" id="plSel" ${plOpen?"open":""}><summary>${pl.length?pl.length+(pl.length===1?" plant":" plants")+" selected":"Choose the plants you planted"}</summary><div class="mlist">${mine.map(opt).join("")}${rest.length?`<div class="small muted" style="margin-top:6px">More plants</div>`+rest.map(opt).join(""):""}</div></details>`:"";
+  return `<section class="card"><h2>Next steps to do</h2><ul class="miss steps2">
+  ${row(1,S.checkedIn,"🌷","Planted","Pick the plants you planted · +10 points",`<button class="btn" data-act="plantedDone" ${pl.length?"":"disabled"}>Done</button>`,sel)}
+  ${row(2,pinned,"📍","Pin where you planted","+30 points"+(live&&!S.checkedIn?" · do step 1 first":""),`<button class="btn" data-act="tab" data-t="map" ${S.checkedIn?"":"disabled"}>Pin</button>`)}
+  ${row(3,pic,"📸",'Upload a picture <span class="opt">(optional)</span>',"+20 points",`<button class="btn ghost" data-act="tab" data-t="garden">Go</button>`)}
+  ${row(4,spot,"🦋",'Spotted a pollinator on your plants? <span class="opt">(optional)</span>',"Log it in My Garden · +20 points",`<button class="btn ghost" data-act="tab" data-t="garden">Go</button>`)}
+  </ul></section>`;
+}
 function buyView(){
   const z=Z();
   const shops=SHOPS.map(s=>({...s,d:hav(z.lat,z.lng,s.lat,s.lng)})).sort((a,b)=>a.d-b.d);
   const q=encodeURIComponent("native plant nursery near "+S.zip);
   return `<section class="card"><h2>Where to buy near ${S.zip}</h2>
-    <h3>Your shopping list</h3>
-    <ul class="plain">${S.plants.map(sp=>{const p=PLANTS.find(x=>x.id===sp.id);return `<li><b>${esc(p.n)}</b> <span class="muted">(${esc(p.l)}), ${sp.method==="indoor"?"start seeds indoors or in a winter-sow jug":sp.method==="pot"?"plant in a pot":(p.ws&&isWinter()?"sow seeds in the ground now":"plant in soil")}</span></li>`}).join("")}</ul>
-    <div class="note small">Ask for plants grown without neonicotinoid pesticides. Those can harm the bees and butterflies you are trying to help.</div></section>
-    <section class="card"><h3>Native plant sources, nearest first</h3>
+    <p class="small muted">Nearest native plant sources first. Bring your list: ${S.plants.map(sp=>esc(PLANTS.find(x=>x.id===sp.id).n)).join(", ")}.</p>
     ${shops.slice(0,3).map(shopRow).join("")}
     ${shops.length>3?`<details class="more"><summary>Show ${shops.length-3} more</summary>${shops.slice(3).map(shopRow).join("")}</details>`:""}
-    
-    <div class="row"><a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/search/${q}">Search more near ${S.zip}</a>
-    </div>
-    <p class="small muted">Distances are straight-line from the center of ${esc(z.n)}. Call ahead to check they stock your plants.</p></section>
-    <details class="card more"><summary>📚 Want to learn more?</summary>
-    <div class="row"><a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="https://plants.ces.ncsu.edu/">NC State Plant Toolbox</a>
-    <a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="https://ncwildflower.org">NC Native Plant Society</a></div></details>
-    <section class="card"><h3>Come back after you plant</h3>
-    <p>Save your plan, plant your garden, then open <b>My Garden</b> to earn points.</p>
-    <div class="rules"><b>+10</b><span>Come back and tell us you planted</span><b>+30</b><span>Pin where you planted</span>
-    <b>+20</b><span>Upload a planting photo (up to 3)</span><b>+20</b><span>Log a pollinator you spot (up to 3 a day)</span></div>
-    <div class="row"><button class="btn bloom" data-act="finish">Save my plan</button></div></section>`;
+    <div class="row"><a class="btn ghost" style="text-decoration:none" target="_blank" rel="noopener" href="https://www.google.com/maps/search/${q}">Search more near ${S.zip}</a></div>
+    <p class="small muted">Call ahead to check stock. Ask for plants grown without neonicotinoid pesticides, which can harm bees.</p></section>
+    ${stepsCard(false)}
+    <div class="row"><button class="btn bloom" data-act="finish">Save my plan</button></div>`;
 }
 
 function donePlan(){
@@ -639,11 +656,7 @@ function donePlan(){
   <p>${S.plants.length} plants for ${S.sun==="full"?"full":"partial"} sun in ${S.zip}. Plant them, then come back to My Garden for points.</p>
   <div class="row"><button class="btn ghost" data-act="edit">Edit my plan</button></div></section>
   ${isWinter()?winterCard():""}
-  <section class="card"><h2>Next</h2><ul class="miss">
-  <li><span class="em">🌷</span><div class="tx"><b>Plant and check in</b><small>+10 points</small></div><button class="btn" data-act="tab" data-t="garden">Go</button></li>
-  <li><span class="em">📸</span><div class="tx"><b>Upload a picture</b><small>+20 points</small></div><button class="btn" data-act="tab" data-t="garden">Go</button></li>
-  <li><span class="em">📍</span><div class="tx"><b>Drop a pin</b><small>+30 points</small></div><button class="btn" data-act="tab" data-t="map">Go</button></li>
-  <li><span class="em">🗺️</span><div class="tx"><b>See the corridor map</b><small>Pins, links and gaps</small></div><button class="btn" data-act="tab" data-t="map">Go</button></li></ul></section>`;
+  ${stepsCard(true)}`;
 }
 
 
@@ -828,12 +841,11 @@ async function switchUser(){
 let photoOk=false;
 const PHOTO_RULE="Only photograph your plants: the container or the patch of ground where you planted. Please do not include people, faces, children, pets, house numbers, license plates or street signs.";
 const havePhoto=()=>photos.length>=1;
-const canPin=()=>S.checkedIn&&S.plants.length>0&&havePhoto();
+const canPin=()=>S.checkedIn&&S.plants.length>0;
 function pinNeeds(){
   const n=[];
   if(!S.plants.length)n.push("Pick your plants in the Plan tab.");
-  if(!S.checkedIn)n.push("Check in under My Garden after you plant.");
-  if(!havePhoto())n.push("Upload a photo of your plants outdoors, in the ground or in a container.");
+  if(!S.checkedIn)n.push("Under Next steps, pick the plants you planted and tap Done.");
   return n;
 }
 function seedAsk(){
@@ -866,10 +878,8 @@ function _gardenView(){
   if(!S.planDone){
     return h+`<section class="card"><h2>Finish your plan first</h2><p class="muted">Pick your sun, pollinators, and plants. Then come back here after planting.</p>
     <div class="row"><button class="btn" data-act="tab" data-t="plan">Go to Plan</button></div></section>`}
-  if(!S.checkedIn){
-    return h+`<section class="card"><h2>Welcome back. Did you plant?</h2>
-    <p class="muted">Your plan: ${S.plants.map(sp=>esc(PLANTS.find(p=>p.id===sp.id).n)).join(", ")}.</p>
-    <div class="row"><button class="btn bloom" data-act="checkin">Yes, I planted (+10 points)</button></div></section>`}
+  h+=stepsCard(true);
+  if(!S.checkedIn)return h;
   const day=today(), todays=S.sightings.filter(s=>s.day===day&&s.pts>0).length;
   h+=`<section class="card"><h2>Your garden</h2><p class="${msg?"":"muted"}" role="status">${esc(msg)||"Earn points by pinning, uploading, and spotting."}</p>
   <div class="row">
@@ -882,11 +892,6 @@ function _gardenView(){
   ${canPin()?"":`<div class="note small"><b>To drop your pin:</b> ${pinNeeds().join(" ")}</div>`}
   <p class="small muted">${S.pin?"Pin saved. ":""}Photos earning points: ${S.photoCount} of 3.${mode==="shared"?" Your photos are saved to your account.":" Photos are saved on this phone only until PolliVerse reconnects."}</p>
   ${photos.length?`<div class="thumbs">${photos.map(p=>`<figure style="margin:0;position:relative"><img alt="Your planting photo" src="${p.d}"><button class="btn ghost" style="position:absolute;right:4px;top:4px;padding:2px 8px;font-size:.75rem;background:var(--surface)" data-act="delphoto" data-id="${p.id||""}" aria-label="Remove this photo">Remove</button></figure>`).join("")}</div>`:""}</section>
-  <section class="card"><h3>Which plants did you plant? <span class="small muted">(optional)</span></h3>
-  <p class="small muted">Tick the ones that went in. This helps us see what grows well in your area.</p>
-  <div class="tiles" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${PLANTS.map(p=>{const on=(S.planted||[]).includes(p.id);return `<label class="row small" style="gap:8px;flex-wrap:nowrap"><input type="checkbox" data-act="planted" data-id="${p.id}" ${on?"checked":""}> ${esc(p.n)}</label>`}).join("")}</div>
-  <input type="text" id="pNote" maxlength="80" placeholder="Other plants (optional)" value="${esc(S.plantedNote||"")}" aria-label="Other plants you planted">
-  <p class="small muted">${(S.planted||[]).length} ticked.</p></section>
   ${inviteCard("plant","Invite a friend or neighbor","Every yard you add makes the corridor stronger. You earn +10 points when a friend joins, for up to 5 friends.")}
   <section class="card"><h3>Spotted a pollinator?</h3>
   <div class="row"><select id="sKind" aria-label="What did you see">
@@ -1108,7 +1113,7 @@ function mapView(){
   <p>${mine}</p>
   ${gp.length?`<ul class="plain">${gp.slice(0,3).map((g,i)=>`<li><b>Gap:</b> about ${Math.round(g.d*3.281)} ft between two groups of yards. A planting near the middle (the ring on the map) would link them. <button class="btn ghost" style="padding:2px 10px;font-size:.8rem" data-act="gapzoom" data-i="${i}">Show</button> <button class="btn ghost" style="padding:2px 10px;font-size:.8rem" data-act="invgap" data-i="${i}">Invite someone near this gap</button>${inviteOpen==="g"+i?inviteBox({k:"gap",g:gapLL(g)}):""}</li>`).join("")}</ul>`:(ps.length>1?`<p class="small muted">No gaps to close between the yards shown so far.</p>`:"")}
   <details class="more" style="margin-top:12px"><summary>📍 Find a street or drop my pin</summary>
-  ${(!jp)?`<div class="note small"><b>Find your street:</b> type it or tap <b>Use my location</b>, then ${canPin()?"tap where you planted.":"zoom in. Pins need plants and a photo."}</div>
+  ${(!jp)?`<div class="note small"><b>Find your street:</b> type it or tap <b>Use my location</b>, then ${canPin()?"tap where you planted.":"zoom in. First tell us which plants you planted."}</div>
   <form id="findForm" class="row" style="gap:8px"><input type="text" id="addr" placeholder="Street or place name (not saved)" aria-label="Street or place name" style="flex:1;min-width:150px"><button class="btn ghost" type="submit">Find</button><button class="btn ghost" type="button" data-act="locate">Use my location</button></form>${S.pin&&S.pin.lat!==undefined?`<div class="row"><button class="btn ghost" data-act="myyard">📍 Go to my yard</button></div>`:""}
   ${canPin()?"":`<p class="err" role="status">${esc(msg)}</p>`}`:""}
   ${canPin()?`<div class="row"><button class="btn" data-act="savepin" ${pend?"":"disabled"}>${S.pin?"Move my pin":"Save my pin (+30)"}</button></div>
@@ -1225,8 +1230,7 @@ $("#view").addEventListener("submit",async e=>{
     cDraft="";cShare=false;msg="Thank you! Your comment was sent to the Tech Tridents.";save();render();return}
   if(e.target.id==="seedForm"){e.preventDefault();sendSeedReq(e.target);return}
   if(e.target.id==="zipForm"){
-    const changing=S.planDone&&!!S.zip,z=$("#zip").value.trim(),n=hasAcct()?S.name:(($("#nick1")||{}).value||"").trim().slice(0,20);streetDraft=($("#street")&&$("#street").value||"").trim().slice(0,60);
-    if(!n){msg="Pick a nickname. Please do not use your real name.";render();return}
+    const changing=S.planDone&&!!S.zip,z=$("#zip").value.trim(),n=(S.name||"").trim().slice(0,20)||("Neighbor "+Math.floor(100+Math.random()*900));streetDraft=($("#street")&&$("#street").value||"").trim().slice(0,60);
     S.name=n;S.named=true;
     if(!NC_ZIP(z)){msg="Please enter a North Carolina ZIP code (it starts with 27 or 28).";render();return}
     msg="Looking up your ZIP code...";render();
@@ -1244,6 +1248,7 @@ $("#view").addEventListener("submit",async e=>{
     if(changing){vs=6;tab="plan";msg=""}
     save();render()}
 });
+$("#view").addEventListener("toggle",e=>{if(e.target.id==="plSel")plOpen=e.target.open},true);
 $("#view").addEventListener("input",e=>{if(e.target.id==="sNote")noteDraft=e.target.value;
   if(e.target.id==="cShare")cShare=e.target.checked;
   if(e.target.id==="cText"){cDraft=e.target.value;const c=$("#cCount");if(c)c.textContent=cDraft.length+"/500"}});
@@ -1257,7 +1262,7 @@ function onAct(e){
   const a=b.dataset.act,v=b.dataset.v,id=b.dataset.id;
   if(a==="winterNext"){vs=2;if(S.step<2)S.step=2;render();scrollTo(0,0)}
   else if(a==="goto"){vs=+b.dataset.n;msg="";render()}
-  else if(a==="tab"){if(b.dataset.t==="map"&&b.getAttribute("aria-disabled")==="true"){msg="Upload a planting photo first (and check in) to drop your pin.";render();return}go(b.dataset.t)}
+  else if(a==="tab"){if(b.dataset.t==="map"&&b.getAttribute("aria-disabled")==="true"){msg="First tell us which plants you planted (Next steps, step 1), then drop your pin.";render();return}go(b.dataset.t)}
   else if(a==="sun"){S.sun=v;prune();if(S.step<3)S.step=3;vs=3;save();render()}
   else if(a==="poll"){S.poll=S.poll.includes(v)?S.poll.filter(k=>k!==v):[...S.poll,v];prune();save();render()}
   else if(a==="wtask"){S.winter=S.winter||[];if(!S.winter.includes(id)){S.winter.push(id);award("w_"+id,"Winter job done",10);save()}render()}
@@ -1298,13 +1303,14 @@ function onAct(e){
   else if(a==="report"){reportPhoto(id)}
   else if(a==="bigphoto"){bigPhoto(id)}
   else if(a==="refreshpics"){galLoaded=false;loadGallery()}
-  else if(a==="planted"){const i=S.planted.indexOf(id);if(i>=0)S.planted.splice(i,1);else S.planted.push(id);save();render()}
+  else if(a==="planted"){const i=S.planted.indexOf(id);if(i>=0)S.planted.splice(i,1);else S.planted.push(id);plOpen=true;save();render()}
+  else if(a==="plantedDone"){if(!(S.planted||[]).length){msg="Pick at least one plant first.";render();return}if(!S.checkedIn){S.checkedIn=true;award("checkin","Came back after planting",10)}plOpen=false;save();render()}
   else if(a==="checkin"){S.checkedIn=true;award("checkin","Came back after planting",10);save();render()}
   else if(a==="sight"){logSighting()}
   else if(a==="savepin"){if(!pend||!canPin())return;const first=!S.pin&&!S.pinned;S.pin={...pend};S.pinned=true;pend=null;
     if(first)award("pin","Pinned where you planted",30);else msg="Pin moved.";save();render()}
   else if(a==="showpin"){S.showPin=S.showPin===false;save();render()}
-  else if(a==="coord"){if(!canPin()){msg="Add your plants and a planting photo first.";render();return}const m=$("#coord").value.match(/(-?\d+\.\d+)\s*[, ]\s*(-?\d+\.\d+)/),g=geom();
+  else if(a==="coord"){if(!canPin()){msg="First tell us which plants you planted (Next steps, step 1).";render();return}const m=$("#coord").value.match(/(-?\d+\.\d+)\s*[, ]\s*(-?\d+\.\d+)/),g=geom();
     if(!m){msg="Paste two numbers like 35.6540, -78.9890.";render();return}
     const lat=+m[1],lng=+m[2];
     if(Math.abs(lat-g.lat0)>0.05||Math.abs(lng-g.lng0)>0.06){msg="Those coordinates are too far from ZIP "+S.zip+".";render();return}
@@ -1343,7 +1349,7 @@ function delPhoto(id){
   photos=photos.filter(p=>p.id!==id);
   if(db&&uid&&id&&fb){fb.deleteDoc(fb.doc(fsDb,"photos/"+id)).catch(()=>{});fb.deleteDoc(fb.doc(fsDb,"thumbs/"+id)).catch(()=>{});delete photoCache[id]}
   gallery=gallery.filter(g=>g.id!==id);
-  msg="Photo removed.";if(!photos.length&&S.pin){S.pin=null;msg="Photo removed. Your pin was taken off the map. Add a new planting photo to pin again."}save();render();
+  msg="Photo removed.";save();render();
 }
 /* ---------- Home ---------- */
 function homeView(){
@@ -1355,7 +1361,7 @@ function homeView(){
     [S.planDone,"🌿","Make your plant plan","Pick sun, pollinators and plants","","plan"],
     [S.checkedIn,"✅","Check in after planting","+10 points","garden"],
     [S.photoCount>0,"📸","Add a planting photo","+20 points","garden"],
-    [pinned,"📍","Drop your pin","+30 points. Needs plants and a photo first","map"],
+    [pinned,"📍","Drop your pin","+30 points. Needs your planted plants first","map"],
     [sighted,"🦋","Log a pollinator sighting","+20 points","garden"],
     [invited,"💌","Invite a friend","+10 points when they join","garden"]].map(m=>m.length===6?[m[0],m[1],m[2],m[3],m[5]]:m);
   const left=missions.filter(m=>!m[0]).length;
