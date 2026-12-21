@@ -314,6 +314,11 @@ header.hero{min-height:0!important;padding:14px 16px!important;border-radius:18p
 .hero .wrow .welcome:empty{display:block}
 .logout{background:none;border:0;color:var(--muted);font:inherit;font-size:.82rem;font-weight:700;text-decoration:underline;padding:6px 4px;cursor:pointer}
 .logout[hidden]{display:none}
+@media(min-width:820px){.app,nav .in{max-width:1000px}body{padding-inline:32px}header.hero{padding:18px 24px!important}.hero .brand{font-size:2rem!important}.hero .logo{width:52px;height:52px}
+.steps{justify-content:center}nav button{font-size:.78rem}}
+.miss li:has(.tip){flex-wrap:wrap}.tip{flex:0 0 100%;margin-top:2px}.tip summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px;font-size:.85rem;font-weight:700;color:var(--green)}
+.tip summary::-webkit-details-marker{display:none}.tip .i{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1.5px solid currentColor;font:italic 700 .8rem Georgia,serif}
+.tip div{margin-top:6px;padding:8px 10px;background:var(--soft);border-radius:10px;font-size:.88rem}.tip p{margin:0 0 6px}.tip p:last-child{margin:0}
 </style>
 
 </head><body>
@@ -525,7 +530,7 @@ function head(){const c=$("#ptsChip");const lo=$("#logoutBtn");if(lo)lo.hidden=g
 const w=$("#welcome");if(w)w.textContent=gate?"":"Welcome, "+S.name+"!"}
 function foot(){$("#foot").textContent=(mode==="shared"
   ?"Connected. Your progress is saved and the leaderboard shows everyone using PolliVerse."
-  :"Saved in this browser only. The shared leaderboard is not connected right now."+(lastErr?" Last problem: "+lastErr+".":""))+" Tip: add PolliVerse to your home screen to use it like an app. Photos: iNaturalist community, CC licenses. Version Dec 21, terms v3."}
+  :"Saved in this browser only. The shared leaderboard is not connected right now."+(lastErr?" Last problem: "+lastErr+".":""))+" Tip: add PolliVerse to your home screen to use it like an app. Photos: iNaturalist community, CC licenses. Version Dec 21, winter tips."}
 
 /* ---------- Plan flow ---------- */
 const STEPLBL=["Login","ZIP code","Sun","Pollinators","Plants","Where to buy","Planted","Pin","Picture","Pollinator"];
@@ -613,13 +618,14 @@ function bloomCard(ids){
   <p class="small muted">${sel.length?tip:"Pick plants to see when pollinators get fed."} <span class="muted">Dec–Mar: bees rest. Leave stems!</span></p></section>`;
 }
 const WTASKS=[["leaves","🍂","Leave leaves and dry stems until spring","Bees and butterflies are sleeping inside. Skip the cleanup."],["hotel","🏠","Make a bee hotel","Drill small holes in untreated wood and hang it in the sun. Solitary bees nest inside."]];
+const WHOW={leaves:["Leave the leaves","Rake leaves off the lawn into your garden beds or under trees and shrubs, and leave them there. Many butterflies, moths and bees spend the winter in leaf litter.","Leave hollow plant stems standing, about 12 to 18 inches tall. Some native bees nest inside them.","Wait to tidy up until spring, when daytime temperatures stay above about 50°F for a week or more."],hotel:["Make a bee hotel","Use a block of untreated, dry wood (not pressure treated). Drill holes about 5/16 inch wide and 3 to 5 inches deep, but not all the way through, so the back is closed. Space the holes about 3/4 inch apart and sand the openings smooth.","You can also bundle hollow bamboo or reed pieces, closed at the back, inside a small wooden box or a roof.","Hang it 3 to 6 feet off the ground, facing south or southeast, in a sunny spot under a roof so it stays dry. Attach it firmly so it does not sway.","Plant native flowers nearby. Solitary bees do not sting unless squeezed, so it is safe around kids and pets. If you can, clean or replace the nesting holes every year or two."]};
 const isWinter=()=>{const m=new Date().getMonth();return m>=10||m<=1};
 const MON_FULL=["January","February","March","April","May","June","July","August","September","October","November","December"];
 function winterCard(){
   const done=S.winter||[],left=WTASKS.filter(t=>!done.includes(t[0])).length;
   return `<section class="card winter"><div class="eyebrow">❄️ Winter plan · ${MON_FULL[new Date().getMonth()]}</div><h2>Winter jobs</h2>
   <p class="muted small">Native seeds can sprout outdoors in winter. You will pick yours in the Plants step. ${left?left+" jobs left, +10 points each.":"All winter jobs done. See you in spring! 🌷"}</p>
-  <ul class="miss">${WTASKS.map(t=>{const d=done.includes(t[0]);return `<li class="${d?"done":""}"><span class="em" aria-hidden="true">${t[1]}</span><div class="tx"><b>${t[2]}</b><small>${t[3]}</small></div>${d?'<span class="ck">&#10003;</span>':`<button class="btn ghost" style="padding:8px 16px" data-act="wtask" data-id="${t[0]}">Done</button>`}</li>`}).join("")}</ul>
+  <ul class="miss">${WTASKS.map(t=>{const d=done.includes(t[0]);return `<li class="${d?"done":""}"><span class="em" aria-hidden="true">${t[1]}</span><div class="tx"><b>${t[2]}</b><small>${t[3]}</small></div>${d?'<span class="ck">&#10003;</span>':`<button class="btn ghost" style="padding:8px 16px" data-act="wtask" data-id="${t[0]}">Done</button>`}${(()=>{const h=WHOW[t[0]];return h?`<details class="tip"><summary aria-label="How to: ${h[0]}"><span class="i" aria-hidden="true">i</span> How to do it</summary><div>${h.slice(1).map(x=>`<p>${x}</p>`).join("")}</div></details>`:""})()}</li>`}).join("")}</ul>
   <p class="small muted">Spring planting starts in March.</p></section>`;
 }
 function plantCard(p){
