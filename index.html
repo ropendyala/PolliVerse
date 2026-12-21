@@ -481,7 +481,7 @@ function heroArt(){return;const e=$("#heroArt");if(e)e.innerHTML=["butterfly-wee
 /* ---------- State ---------- */
 const blank=()=>({v:1,name:"Neighbor "+Math.floor(100+Math.random()*900),zip:"",sun:"",poll:[],plants:[],step:1,planDone:false,
   pts:0,ledger:[],seeds:[],seedOpen:false,checkedIn:false,pin:null,sightings:[],photoCount:0,showPin:true,named:false,comments:[],planted:[],plantedNote:"",loc:null,invited:[],invitedBy:null,invitedByName:"",gapHint:"",winter:[]});
-let mapFocus="all", mapFit=false, lastErr="", tErr="", authMod=null, authObj=null, authUser=null, gate=false, authMode=(function(){try{return localStorage.getItem("polliverse.last")?"signin":"preview"}catch(e){return"preview"}})(), authMsg="", authName=(function(){try{return localStorage.getItem("polliverse.last")||""}catch(e){return""}})(), authMail="", authBusy=false, wsOnly=false, S=blank(), streetDraft="", locNote=null, friendsJoined=0, inviteOpen="", photos=[], players=[], nearby=[], gallery=[], galLoaded=false, boardScope="near", photoPub=true, maps={}, lview={}, photoCache={}, reported={}, nearUnsub=null, nearKey="", uid=null, db=null, mode="local", tab="plan", vs=1, pend=null, noteDraft="", cDraft="", cShare=false, msg="";
+let mapFocus="all", mapFit=false, lastErr="", tErr="", authMod=null, authObj=null, authUser=null, gate=false, authMode="preview", authMsg="", authName=(function(){try{return localStorage.getItem("polliverse.last")||""}catch(e){return""}})(), authMail="", authBusy=false, wsOnly=false, S=blank(), streetDraft="", locNote=null, friendsJoined=0, inviteOpen="", photos=[], players=[], nearby=[], gallery=[], galLoaded=false, boardScope="near", photoPub=true, maps={}, lview={}, photoCache={}, reported={}, nearUnsub=null, nearKey="", uid=null, db=null, mode="local", tab="plan", vs=1, pend=null, noteDraft="", cDraft="", cShare=false, msg="";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today=()=>new Date().toLocaleDateString("en-CA");
@@ -513,10 +513,13 @@ function sendComments(){
 function award(key,label,pts){S.pts+=pts;S.ledger.unshift({key,label,pts,ts:Date.now()});S.ledger=S.ledger.slice(0,60);msg="+"+pts+" points: "+label}
 
 /* ---------- Header / footer ---------- */
-function head(){$("#ptsChip").textContent="🌱 "+S.pts+" points";$("#ptsChip").style.display=gate?"none":"";const w=$("#welcome");if(w)w.textContent=gate?"Welcome!":"Welcome, "+S.name+"!"}
+function head(){const c=$("#ptsChip");
+  if(gate){c.style.display="";c.textContent=authMode==="preview"?"Log in":"About";c.dataset.act=authMode==="preview"?"authmode":"preview";c.dataset.v="signin";c.setAttribute("role","button");c.tabIndex=0;c.style.cursor="pointer";c.removeAttribute("aria-live")}
+  else{c.textContent="🌱 "+S.pts+" points";c.style.display="";delete c.dataset.act;c.removeAttribute("role");c.removeAttribute("tabindex");c.style.cursor="";c.setAttribute("aria-live","polite")}
+const w=$("#welcome");if(w)w.textContent=gate?"":"Welcome, "+S.name+"!"}
 function foot(){$("#foot").textContent=(mode==="shared"
   ?"Connected. Your progress is saved and the leaderboard shows everyone using PolliVerse."
-  :"Saved in this browser only. The shared leaderboard is not connected right now."+(lastErr?" Last problem: "+lastErr+".":""))+" Tip: add PolliVerse to your home screen to use it like an app. Photos: iNaturalist community, CC licenses. Version Dec 21, clean header."}
+  :"Saved in this browser only. The shared leaderboard is not connected right now."+(lastErr?" Last problem: "+lastErr+".":""))+" Tip: add PolliVerse to your home screen to use it like an app. Photos: iNaturalist community, CC licenses. Version Dec 21, login top right."}
 
 /* ---------- Plan flow ---------- */
 const STEPLBL=["Login","ZIP code","Sun","Pollinators","Plants","Where to buy","Planted","Pin","Picture","Pollinator"];
@@ -1225,7 +1228,7 @@ function _render(){
   if(!gate&&tab==="map"&&!S.zip){try{subNearby()}catch(e){}}
   if(!gate&&tab==="plan"&&vs===5&&!S.planDone&&S.plants.length){S.planDone=true;save()}
   {const nv=document.querySelector("nav");if(nv)nv.style.display=gate?"none":""}
-  if(gate){$("#view").innerHTML=stepper(true)+authView();$("#bottom")&&($("#bottom").innerHTML="");head();hydrateImgs();drawAboutMap();return}
+  if(gate){$("#view").innerHTML=(authMode==="preview"?"":stepper(true))+authView();$("#bottom")&&($("#bottom").innerHTML="");head();hydrateImgs();drawAboutMap();return}
   document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===navTab()));
   {const pb=document.querySelector("nav [data-tab=plan]");if(pb&&pb.lastChild)pb.lastChild.nodeValue=planLbl()}
   navAnim();
@@ -1348,6 +1351,7 @@ function onAct(e){
     pend={lat,lng};msg="";render()}
 }
 $("#view").addEventListener("click",onAct);
+$("#ptsChip").addEventListener("click",e=>{const c=e.currentTarget;if(c.dataset.act)onAct({target:c,currentTarget:c,preventDefault(){}})});$("#ptsChip").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.currentTarget.click()}});
 $("#bottom").addEventListener("click",onAct);
 
 const roster=()=>nearby;
