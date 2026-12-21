@@ -301,14 +301,21 @@ nav button[aria-selected="true"] svg{stroke-width:2.2}
 .winter{background:var(--soft);border-color:var(--line)}
 .winter h2{margin-top:2px}
 .tiles{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+header.hero{min-height:0!important;padding:14px 16px!important;border-radius:18px!important;display:block!important}
+.hero .hbrand{display:flex;align-items:center;gap:10px;padding-right:84px}
+.hero .logo{width:42px;height:42px;flex:none}
+.hero .brand{font-size:1.6rem!important;letter-spacing:-.01em}
+.hero .tag{font-size:.8rem!important;margin-top:2px!important}
+.hero .welcome{margin-top:8px!important;font-size:.9rem!important;color:var(--muted)}
+.hero .welcome:empty{display:none}
+.hero .pts{top:14px!important;padding:5px 12px!important;font-size:.85rem!important}
 </style>
 
 </head><body>
 <div class="app">
   <header class="hero">
-    <div><div class="brand">Polli<span>Verse</span></div><div class="tag">Small yards, big flutter. North Carolina</div><div class="welcome" id="welcome"></div></div>
-    <div class="heroart" id="heroArt" aria-hidden="true"></div>
-    <div class="pts" id="ptsChip" aria-live="polite">0 pts</div>
+    <div class="hbrand"><svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#2F6B3C"/><path d="M24 36V22" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M24 24c-1-7-6-11-12-11 0 7 4 11 12 11z" fill="#fff"/><path d="M24 22c1-6 5-9 11-9 0 6-4 9-11 9z" fill="#FFC4E4"/><circle cx="24" cy="38" r="2.2" fill="#FFC4E4"/></svg><div><div class="brand">Polli<span>Verse</span></div><div class="tag">Pollinator corridors for NC</div></div></div><div class="welcome" id="welcome"></div>
+        <div class="pts" id="ptsChip" aria-live="polite">0 pts</div>
   </header>
   <nav role="tablist" aria-label="Sections"><div class="in">
     <button role="tab" data-tab="home" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-6h4v6"/></svg>About</button>
@@ -469,7 +476,7 @@ function hydrateImgs(){
     const fb=el.innerHTML,im=new Image();im.alt="";im.title=e.a;
     im.onload=()=>{el.innerHTML="";el.appendChild(im)};im.onerror=()=>{el.innerHTML=fb};im.src=e.u});
 }
-function heroArt(){const e=$("#heroArt");if(e)e.innerHTML=["butterfly-weed","purple-coneflower","scarlet-bee-balm"].map((i,k)=>plantArt(i,k===1?56:46)).join("")+BUG0.butterflies.replace('class="ico"','class="bf" width="40" height="35"')}
+function heroArt(){return;const e=$("#heroArt");if(e)e.innerHTML=["butterfly-weed","purple-coneflower","scarlet-bee-balm"].map((i,k)=>plantArt(i,k===1?56:46)).join("")+BUG0.butterflies.replace('class="ico"','class="bf" width="40" height="35"')}
 
 /* ---------- State ---------- */
 const blank=()=>({v:1,name:"Neighbor "+Math.floor(100+Math.random()*900),zip:"",sun:"",poll:[],plants:[],step:1,planDone:false,
@@ -509,7 +516,7 @@ function award(key,label,pts){S.pts+=pts;S.ledger.unshift({key,label,pts,ts:Date
 function head(){$("#ptsChip").textContent="🌱 "+S.pts+" points";$("#ptsChip").style.display=gate?"none":"";const w=$("#welcome");if(w)w.textContent=gate?"Welcome!":"Welcome, "+S.name+"!"}
 function foot(){$("#foot").textContent=(mode==="shared"
   ?"Connected. Your progress is saved and the leaderboard shows everyone using PolliVerse."
-  :"Saved in this browser only. The shared leaderboard is not connected right now."+(lastErr?" Last problem: "+lastErr+".":""))+" Tip: add PolliVerse to your home screen to use it like an app. Photos: iNaturalist community, CC licenses. Version Dec 21, save pin bar."}
+  :"Saved in this browser only. The shared leaderboard is not connected right now."+(lastErr?" Last problem: "+lastErr+".":""))+" Tip: add PolliVerse to your home screen to use it like an app. Photos: iNaturalist community, CC licenses. Version Dec 21, clean header."}
 
 /* ---------- Plan flow ---------- */
 const STEPLBL=["Login","ZIP code","Sun","Pollinators","Plants","Where to buy","Planted","Pin","Picture","Pollinator"];
@@ -1126,7 +1133,7 @@ function mapView(){
       :"You are the first pin here. Invite neighbors to start a corridor."}
   const after=(S.planDone&&S.pin)?`<section class="card"><h3>📍 Your pin is on the map ✓</h3><p class="small muted">Keep going with the next steps:</p>
   <div class="row"><button class="btn" data-act="goto" data-n="8">📸 Upload a picture <span class="small">(optional)</span></button><button class="btn" data-act="goto" data-n="9">🦋 Log a pollinator <span class="small">(optional)</span></button></div></section>`:"";
-  return after+impactCard(liveStats())+(hasAcct()?inviteCard("plant","Invite a neighbor","Send a neighbor the link. Every yard they add makes the corridor stronger, and you earn +10 points when a friend joins, for up to 5 friends."):"")+`<section class="card"><h2>${jp?"Jordan Pointe corridor map":"Corridor map: "+esc(Z().n)}</h2>
+  return impactCard(liveStats())+`<section class="card"><h2>${jp?"Jordan Pointe corridor map":"Corridor map: "+esc(Z().n)}</h2>
   <p class="muted">Each dot is a yard. Gaps are where one new planting helps most.</p>
   ${S.zip?"":`<div class="note small">Showing all of North Carolina. <button class="btn ghost" style="padding:4px 12px" data-act="tab" data-t="plan">Add my ZIP code</button> to see your own area.</div>`}
   ${jp?`<canvas id="map" style="aspect-ratio:${JP.w}/${JP.h}" role="img" aria-label="Corridor map of planted yards near ${S.zip}"></canvas>`:`<div id="lmap" role="application" aria-label="Street map of planted yards near ${S.zip}"></div>`}
@@ -1144,7 +1151,7 @@ function mapView(){
   <p class="err">${esc(msg)}</p>`
   :`<div class="note small"><b>Before you can drop a pin:</b><ul class="plain">${pinNeeds().map(t=>`<li>${esc(t)}</li>`).join("")}</ul><div class="row" style="margin-top:8px"><button class="btn" data-act="goto" data-n="6">Go to the Planted step</button></div></div>`}
   </details>
-  <p class="small muted">${jp?"Jordan Pointe parcel map. Distances are approximate.":"Map data from OpenStreetMap contributors. Distances are approximate."} Neighbors see pins as nameless dots.</p></section>`+(pend&&canPin()?`<div class="stickybar"><button class="btn pulse" data-act="savepin">${S.pin?"Move my pin here":"Save my pin (+30)"}</button></div>`:"");
+  <p class="small muted">${jp?"Jordan Pointe parcel map. Distances are approximate.":"Map data from OpenStreetMap contributors. Distances are approximate."} Neighbors see pins as nameless dots.</p></section>`+(hasAcct()?inviteCard("plant","Invite a neighbor","Send a neighbor the link. Every yard they add makes the corridor stronger, and you earn +10 points when a friend joins, for up to 5 friends."):"")+(pend&&canPin()?`<div class="stickybar"><button class="btn pulse" data-act="savepin">${S.pin?"Move my pin here":"Save my pin (+30)"}</button></div>`:"");
 }
 function drawMap(id="map",jp=jpMode()){
   const c=$("#"+id);if(!c)return;
@@ -1332,7 +1339,7 @@ function onAct(e){
   else if(a==="checkin"){S.checkedIn=true;award("checkin","Came back after planting",10);save();render()}
   else if(a==="sight"){logSighting()}
   else if(a==="savepin"){if(!pend||!canPin())return;const first=!S.pin&&!S.pinned;S.pin={...pend};S.pinned=true;pend=null;
-    if(first)award("pin","Pinned where you planted",30);else msg="Pin moved.";save();render();scrollTo(0,0)}
+    if(first)award("pin","Pinned where you planted",30);else msg="Pin moved.";save();tab="plan";vs=8;render();scrollTo(0,0)}
   else if(a==="showpin"){S.showPin=S.showPin===false;save();render()}
   else if(a==="coord"){if(!canPin()){msg="First tell us which plants you planted (Next steps, step 1).";render();return}const m=$("#coord").value.match(/(-?\d+\.\d+)\s*[, ]\s*(-?\d+\.\d+)/),g=geom();
     if(!m){msg="Paste two numbers like 35.6540, -78.9890.";render();return}
