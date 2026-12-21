@@ -509,7 +509,7 @@ function award(key,label,pts){S.pts+=pts;S.ledger.unshift({key,label,pts,ts:Date
 function head(){$("#ptsChip").textContent="🌱 "+S.pts+" points";$("#ptsChip").style.display=gate?"none":"";const w=$("#welcome");if(w)w.textContent=gate?"Welcome!":"Welcome, "+S.name+"!"}
 function foot(){$("#foot").textContent=(mode==="shared"
   ?"Connected. Your progress is saved and the leaderboard shows everyone using PolliVerse."
-  :"Saved in this browser only. The shared leaderboard is not connected right now."+(lastErr?" Last problem: "+lastErr+".":""))+" Tip: add PolliVerse to your home screen to use it like an app. Photos: iNaturalist community, CC licenses. Version Dec 21, invite on map."}
+  :"Saved in this browser only. The shared leaderboard is not connected right now."+(lastErr?" Last problem: "+lastErr+".":""))+" Tip: add PolliVerse to your home screen to use it like an app. Photos: iNaturalist community, CC licenses. Version Dec 21, save pin bar."}
 
 /* ---------- Plan flow ---------- */
 const STEPLBL=["Login","ZIP code","Sun","Pollinators","Plants","Where to buy","Planted","Pin","Picture","Pollinator"];
@@ -1134,7 +1134,7 @@ function mapView(){
   ${statChips({pinned:ps.length,linked,gaps:gp.length})}
   <p>${mine}</p>
   ${gp.length?`<ul class="plain">${gp.slice(0,3).map((g,i)=>`<li><b>Gap:</b> about ${Math.round(g.d*3.281)} ft between two groups of yards. A planting near the middle (the ring on the map) would link them. <button class="btn ghost" style="padding:2px 10px;font-size:.8rem" data-act="gapzoom" data-i="${i}">Show</button> <button class="btn ghost" style="padding:2px 10px;font-size:.8rem" data-act="invgap" data-i="${i}">Invite someone near this gap</button>${inviteOpen==="g"+i?inviteBox({k:"gap",g:gapLL(g)}):""}</li>`).join("")}</ul>`:(ps.length>1?`<p class="small muted">No gaps to close between the yards shown so far.</p>`:"")}
-  <details class="more" style="margin-top:12px"><summary>📍 Find a street or drop my pin</summary>
+  <details class="more" style="margin-top:12px" ${pend||(tab==="map"&&canPin()&&!S.pin)?"open":""}><summary>📍 Find a street or drop my pin</summary>
   ${(!jp)?`<div class="note small"><b>Find your street:</b> type it or tap <b>Use my location</b>, then ${canPin()?"tap where you planted.":"zoom in. First tell us which plants you planted."}</div>
   <form id="findForm" class="row" style="gap:8px"><input type="text" id="addr" placeholder="Street or place name (not saved)" aria-label="Street or place name" style="flex:1;min-width:150px"><button class="btn ghost" type="submit">Find</button><button class="btn ghost" type="button" data-act="locate">Use my location</button></form>${S.pin&&S.pin.lat!==undefined?`<div class="row"><button class="btn ghost" data-act="myyard">📍 Go to my yard</button></div>`:""}
   ${canPin()?"":`<p class="err" role="status">${esc(msg)}</p>`}`:""}
@@ -1142,9 +1142,9 @@ function mapView(){
   <p class="small muted">${jp?"After you plant, tap your lot to drop your pin, then save it.":"Zoom in, then tap the spot where you planted to drop your pin, then save it."} Tap or hover over a pin with a photo to see it.</p>
   <label class="row small" style="gap:8px"><input type="checkbox" data-act="showpin" ${S.showPin!==false?"checked":""}> Show my pin to neighbors (no name, rounded to about 35 ft)</label>
   <p class="err">${esc(msg)}</p>`
-  :`<div class="note small"><b>Before you can drop a pin:</b><ul class="plain">${pinNeeds().map(t=>`<li>${esc(t)}</li>`).join("")}</ul><div class="row" style="margin-top:8px"><button class="btn" data-act="tab" data-t="garden">Go to My Garden</button></div></div>`}
+  :`<div class="note small"><b>Before you can drop a pin:</b><ul class="plain">${pinNeeds().map(t=>`<li>${esc(t)}</li>`).join("")}</ul><div class="row" style="margin-top:8px"><button class="btn" data-act="goto" data-n="6">Go to the Planted step</button></div></div>`}
   </details>
-  <p class="small muted">${jp?"Jordan Pointe parcel map. Distances are approximate.":"Map data from OpenStreetMap contributors. Distances are approximate."} Neighbors see pins as nameless dots.</p></section>`;
+  <p class="small muted">${jp?"Jordan Pointe parcel map. Distances are approximate.":"Map data from OpenStreetMap contributors. Distances are approximate."} Neighbors see pins as nameless dots.</p></section>`+(pend&&canPin()?`<div class="stickybar"><button class="btn pulse" data-act="savepin">${S.pin?"Move my pin here":"Save my pin (+30)"}</button></div>`:"");
 }
 function drawMap(id="map",jp=jpMode()){
   const c=$("#"+id);if(!c)return;
