@@ -321,6 +321,7 @@ header.hero{min-height:0!important;padding:14px 16px!important;border-radius:18p
     <button role="tab" data-tab="home" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-6h4v6"/></svg>About</button>
     <button role="tab" data-tab="plan" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-9"/><path d="M12 12C12 7 8 5 4 5c0 4 3 7 8 7Z"/><path d="M12 14c0-4 3-6 8-6 0 4-3 6-8 6Z"/></svg>Start Planning</button>
     <button role="tab" data-tab="map" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Corridor Map</button>
+    <button role="tab" data-tab="board" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0Z"/><path d="M8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3"/><path d="M12 13v4M9 20h6M10 17h4"/></svg>Leaders</button>
     <button role="tab" data-tab="talk" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4Z"/><path d="M8 9.5h8M8 12.5h5"/></svg>Feedback</button>
   </div></nav>
   <main id="view"></main>
@@ -519,7 +520,7 @@ function head(){const c=$("#ptsChip");
 const w=$("#welcome");if(w)w.textContent=gate?"":"Welcome, "+S.name+"!"}
 function foot(){$("#foot").textContent=(mode==="shared"
   ?"Connected. Your progress is saved and the leaderboard shows everyone using PolliVerse."
-  :"Saved in this browser only. The shared leaderboard is not connected right now."+(lastErr?" Last problem: "+lastErr+".":""))+" Tip: add PolliVerse to your home screen to use it like an app. Photos: iNaturalist community, CC licenses. Version Dec 21, login top right."}
+  :"Saved in this browser only. The shared leaderboard is not connected right now."+(lastErr?" Last problem: "+lastErr+".":""))+" Tip: add PolliVerse to your home screen to use it like an app. Photos: iNaturalist community, CC licenses. Version Dec 21, leaders tab."}
 
 /* ---------- Plan flow ---------- */
 const STEPLBL=["Login","ZIP code","Sun","Pollinators","Plants","Where to buy","Planted","Pin","Picture","Pollinator"];
@@ -681,9 +682,9 @@ function donePlan(){
   else if(vs===7)body=`<section class="card"><div class="eyebrow">Step ${sn(7)}</div><h2>Pin where you planted</h2><p class="muted">Add your yard to the corridor map. <b>+30 points</b></p>
     ${!S.checkedIn?need:pinned?`<div class="note small">Your pin is on the map ✓</div><div class="row"><button class="btn ghost" data-act="tab" data-t="map">Move my pin</button>${next(8)}</div>`:`<div class="row"><button class="btn" data-act="tab" data-t="map">Open the map and pin</button>${next(8)}</div>`}</section>`;
   else if(vs===8)body=`<section class="card"><div class="eyebrow">Step ${sn(8)} · optional</div><h2>Upload a picture</h2><p class="muted">Share a photo of your plants. <b>+20 points</b></p>
-    ${!S.checkedIn?need:`${pic?`<div class="note small">Photo added ✓</div>`:""}<div class="row"><button class="btn${pic?" ghost":""}" data-act="tab" data-t="garden">${pic?"Add another photo":"Upload in My Garden"}</button>${next(9)}</div>`}</section>`;
+    ${!S.checkedIn?need:`${pic?`<div class="note small">Photo added ✓</div>`:""}${photoBlock()}<div class="row" style="margin-top:10px">${next(9)}</div>`}</section>`;
   else body=`<section class="card"><div class="eyebrow">Step ${sn(9)} · optional</div><h2>Spotted a pollinator?</h2><p class="muted">Did a bee, butterfly or hummingbird visit your plants? Log it. <b>+20 points</b></p>
-    ${!S.checkedIn?need:`${spot?`<div class="note small">Sighting logged ✓</div>`:""}<div class="row"><button class="btn${spot?" ghost":""}" data-act="tab" data-t="garden">${spot?"Log another":"Log a sighting"}</button><button class="btn ghost" data-act="tab" data-t="map">See the corridor map</button></div>`}</section>`;
+    ${!S.checkedIn?need:`${spot?`<div class="note small">Sighting logged ✓</div>`:""}${sightBlock()}<div class="row" style="margin-top:10px"><button class="btn ghost" data-act="tab" data-t="map">See the corridor map</button></div>`}</section>`;
   return mailNote()+stepper()+body;
 }
 
@@ -746,7 +747,7 @@ function _drawAboutMap(){
   P.forEach((c,i)=>L.marker(c,{interactive:false,icon:L.divIcon({className:"",html:`<div class="hpin" style="animation-delay:${.3+i*.25}s">🏠</div>`,iconSize:[36,36],iconAnchor:[18,18]})}).addTo(m));
 }
 function previewView(){
-  return ABOUT.replace("</section>",`<div class="row" style="margin-top:14px;justify-content:center;gap:10px"><button class="btn pulse" data-act="authmode" data-v="create">Create new account →</button><button class="btn ghost" data-act="authmode" data-v="signin">Already a user? Sign in</button></div></section>`);
+  return ABOUT;
 }
 function authView(){
   if(authMode==="preview")return previewView();
@@ -901,6 +902,21 @@ function seedCard(){
   <p class="err small">${esc(seedMsg)}</p>
   <div class="note small">Never share your address, phone or email in a request. Meet in a public place. Under 18? Ask a grown-up first. Also try garden club, library and Extension seed swaps.</div></section>`;
 }
+function photoBlock(){return `<div class="row">
+    <label class="btn ghost" ${photos.length>=6||!photoOk?'aria-disabled="true"':""} style="${photos.length>=6||!photoOk?"opacity:.45":"cursor:pointer"}">Take or upload plant photo (+20)
+      <input id="photo" type="file" accept="image/*" hidden ${photos.length>=6||!photoOk?"disabled":""} capture="environment"></label></div>
+  <label class="row small" style="gap:8px;align-items:flex-start"><input type="checkbox" id="photoOk" ${photoOk?"checked":""}> <span>My photo shows only my plants, outdoors, in the ground or in a container. No people or other private things.</span></label>
+  <div class="note small"><b>Photo rules:</b> ${PHOTO_RULE} Photos never show your name. If the box below is ticked, other neighbors can see your photo on the Pictures page and when they hover over or tap your pin.</div>
+  <label class="row small" style="gap:8px;align-items:flex-start"><input type="checkbox" id="photoPub" ${photoPub?"checked":""}> <span>Show my photo on the Pictures page and on my pin.</span></label>
+  <p class="small muted">${S.pin?"Pin saved. ":""}Photos earning points: ${S.photoCount} of 3.${mode==="shared"?" Your photos are saved to your account.":" Photos are saved on this phone only until PolliVerse reconnects."}</p>
+  ${photos.length?`<div class="thumbs">${photos.map(p=>`<figure style="margin:0;position:relative"><img alt="Your planting photo" src="${p.d}"><button class="btn ghost" style="position:absolute;right:4px;top:4px;padding:2px 8px;font-size:.75rem;background:var(--surface)" data-act="delphoto" data-id="${p.id||""}" aria-label="Remove this photo">Remove</button></figure>`).join("")}</div>`:""}`}
+function sightBlock(){const day=today(),todays=S.sightings.filter(s=>s.day===day&&s.pts>0).length;return `  <section class="card" style="box-shadow:none;border:0;padding:0;margin:8px 0 0">
+  <div class="row"><select id="sKind" aria-label="What did you see">
+    <option>Butterfly</option><option>Hummingbird</option><option>Bee</option><option>Moth</option><option>Other</option></select>
+  <select id="sPlant" aria-label="Which plant"><option value="">On which plant? (optional)</option>${S.plants.map(sp=>`<option>${esc(PLANTS.find(p=>p.id===sp.id).n)}</option>`).join("")}</select></div>
+  <input type="text" id="sNote" maxlength="80" placeholder="Short note (optional)" value="${esc(noteDraft)}" aria-label="Note">
+  <div class="row"><button class="btn" data-act="sight">Log sighting (+20)</button><span class="small muted">${todays} of 3 point sightings today</span></div>
+  ${S.sightings.length?`<div class="wrap"><table><thead><tr><th>Date</th><th>Seen</th><th>Plant</th><th>Pts</th></tr></thead><tbody>${S.sightings.slice(0,8).map(s=>`<tr><td>${esc(s.day)}</td><td>${esc(s.kind)}${s.note?" - "+esc(s.note):""}</td><td>${esc(s.plant||"")}</td><td>${s.pts}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">No sightings yet. Your first one is worth 20 points.</div>`}</section>`}
 function gardenView(){return _gardenView()+(S.planDone?seedCard():"")}
 function _gardenView(){
   let h=(S.planDone?moreTiles():"")+acctCard();
@@ -942,7 +958,7 @@ function boardView(){
   <p class="muted">${rows.length} ${rows.length===1?"household":"households"} planting, ${tot} pollinator sightings logged.</p>
   ${rows.length?`<div class="wrap"><table><thead><tr><th>#</th><th>Name</th><th>ZIP</th><th>Plants</th><th>Seen</th><th>Pts</th></tr></thead><tbody>
   ${rows.map((r,i)=>`<tr class="${me(r.id)?"me":""}"><td>${i+1}</td><td>${esc(r.name)}${me(r.id)?" (you)":""}</td><td>${esc(r.zip)}</td><td>${r.plants||0}</td><td>${r.sightings||0}</td><td>${r.pts}</td></tr>`).join("")}</tbody></table></div>`
-  :`<div class="empty">No households yet. Save your plan to join the board, then plant to climb it.</div>`}</section>
+  :`<div class="empty">No households yet. Plant and pin your yard to join the board, then keep going to climb it.</div>`}</section>
   ${S.ledger.length?`<section class="card"><h3>Your points history</h3><ul class="plain">${S.ledger.slice(0,8).map(l=>`<li><b>+${l.pts}</b> ${esc(l.label)}</li>`).join("")}</ul></section>`:""}`;
 }
 
@@ -1196,7 +1212,7 @@ function drawMap(id="map",jp=jpMode()){
 
 /* ---------- Rendering + events ---------- */
 const planLbl=()=>(S.zip||S.step>1)?"Continue Planning":"Start Planning";
-const navTab=()=>["home","plan","map","talk"].includes(tab)?tab:"plan";
+const navTab=()=>["home","plan","map","board","talk"].includes(tab)?tab:"plan";
 let lastTabIx=-1;
 function navAnim(){
   const bs=[...document.querySelectorAll("nav button")],ix=bs.findIndex(b=>b.dataset.tab===navTab()),inn=document.querySelector("nav .in");
