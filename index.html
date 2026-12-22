@@ -534,7 +534,7 @@ function head(){const c=$("#ptsChip");const lo=$("#logoutBtn");if(lo)lo.hidden=g
 const w=$("#welcome");if(w)w.textContent=gate?"":"Welcome, "+S.name+"!"}
 function foot(){$("#foot").textContent=(mode==="shared"
   ?"Connected. Your progress is saved and the leaderboard shows everyone using PolliVerse."
-  :"Saved in this browser only. The shared leaderboard is not connected right now."+(lastErr?" Last problem: "+lastErr+".":""))+" Tip: add PolliVerse to your home screen to use it like an app. Photos: iNaturalist community, CC licenses. Version Dec 21, neighbor list."}
+  :"Saved in this browser only. The shared leaderboard is not connected right now."+(lastErr?" Last problem: "+lastErr+".":""))+" Tip: add PolliVerse to your home screen to use it like an app. Photos: iNaturalist community, CC licenses. Version Dec 22, feedback simplified."}
 
 /* ---------- Plan flow ---------- */
 const STEPLBL=["Login","ZIP code","Sun","Pollinators","Plants","Where to buy","Planted","Pin","Picture","Pollinator"];
@@ -999,11 +999,10 @@ function talkView(){
     <select id="cKind">${KINDS.map(k=>`<option>${esc(k)}</option>`).join("")}</select>
     <label for="cText"><b>Your comment</b></label>
     <textarea id="cText" rows="5" maxlength="500" placeholder="What did you like? What should we change?">${esc(cDraft)}</textarea>
-    <label class="row small" style="gap:8px;align-items:flex-start"><input type="checkbox" id="cShare" ${cShare?"checked":""}> <span>You may show my comment in the Feedback list above, with my name.</span></label>
     <div class="row"><button class="btn bloom" type="submit">Send comment</button><span class="muted" id="cCount">${cDraft.length}/500</span></div>
     <p class="${msg?"":"muted"}" role="status">${esc(msg)}</p>
   </form></section>
-  ${mine.length?`<section class="card"><h3>Your comments</h3><p class="small muted">Only you and the team see the ones you did not share above.</p><ul class="plain">${mine.slice(0,10).map(c=>`<li><b>${esc(c.kind)}</b>: ${esc(c.text)} <span class="muted">(${new Date(c.ts).toLocaleDateString("en-CA")}${c.share?", shared":", private"})</span></li>`).join("")}</ul></section>`:""}`;
+  ${mine.length?`<section class="card"><h3>Your comments</h3><p class="small muted">Comments you send also appear in the Feedback list above.</p><ul class="plain">${mine.slice(0,10).map(c=>`<li><b>${esc(c.kind)}</b>: ${esc(c.text)} <span class="muted">(${new Date(c.ts).toLocaleDateString("en-CA")}${c.share?", shared":", private"})</span></li>`).join("")}</ul></section>`:""}`;
 }
 
 /* ---------- Live numbers ---------- */
@@ -1300,8 +1299,8 @@ $("#view").addEventListener("submit",async e=>{
     if(t.length<3){msg="Please write a few words first.";render();return}
     const day=today();
     if((S.comments||[]).filter(c=>new Date(c.ts).toLocaleDateString("en-CA")===day).length>=5){msg="That is 5 comments today. Thank you! Please come back tomorrow.";render();return}
-    S.comments=[{id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),kind:k,text:t,ts:Date.now(),sent:false,share:!!($("#cShare")&&$("#cShare").checked)},...(S.comments||[])].slice(0,10);
-    cDraft="";cShare=false;msg="Thank you! Your comment was sent to the Tech Tridents.";save();render();return}
+    S.comments=[{id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),kind:k,text:t,ts:Date.now(),sent:false,share:true},...(S.comments||[])].slice(0,10);
+    cDraft="";msg="Thank you! Your comment was sent to the Tech Tridents.";save();render();return}
   if(e.target.id==="seedForm"){e.preventDefault();sendSeedReq(e.target);return}
   if(e.target.id==="zipForm"){
     const changing=S.planDone&&!!S.zip,z=$("#zip").value.trim(),n=(S.name||"").trim().slice(0,20)||("Neighbor "+Math.floor(100+Math.random()*900));streetDraft=($("#street")&&$("#street").value||"").trim().slice(0,60);
@@ -1453,7 +1452,7 @@ function inviteBox(c){
   <label for="fn_${c.k}"><b>Friend's first name</b> <span class="muted">(optional, used only in the message, not saved)</span></label>
   <input type="text" id="fn_${c.k}" maxlength="20" placeholder="Sam" class="invname">
   <div class="row" style="gap:8px;margin-top:8px">${navigator.share?`<button class="btn" data-act="invshare">Share</button>`:""}<button class="btn" data-act="invsms">Text</button><button class="btn" data-act="invwa">WhatsApp</button><button class="btn ghost" data-act="invcopy">Copy message</button></div>
-  <p class="small muted">We never ask for or save your friend's phone number or email. Your friend picks their own nickname.</p></div>`;
+  <p class="small muted">We never ask for or save your friend's phone number or email.</p></div>`;
 }
 function inviteMsg(box){
   const k=box.dataset.k,fn=(box.querySelector(".invname").value||"").trim().slice(0,20),g=(box.dataset.g||"").split(",");
